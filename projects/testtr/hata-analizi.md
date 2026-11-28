@@ -111,6 +111,32 @@ raporunda kalır. Dış XML varlıkları/DOCTYPE kapalıdır; rapor başına 4 M
 başına 1000 XML dosyası sınırı vardır. Bu sınır veya bozuk XML analiz hatasıdır;
 başarılı/boş sonuç gibi gösterilmez.
 
-Bu ilk sürümde Registry onarımı, beklenen değer güncellemesi veya yeniden koşum
-otomasyonu yoktur. Locator önerileri mevcut Discovery doğrulama/inceleme akışıyla
-ayrıca ele alınır. Gerçek gereksinime aykırı ürün davranışı başarısız kalır.
+## Doğrulanmış locator ile seçmeli deneme koşumu
+
+Discovery ile `suggest-registry` ve `validate-registry` çalıştırın. Öneri
+diff’inde eski ve yeni CSS’i inceleyip denenecek `locator-change` adayının
+`id` değerini seçin. TestTR `generate` hedefinin yaşam döngüsüne bağlı olduğu
+tek test modülünde, normal tarayıcı profilinizle çalıştırın:
+
+```shell
+mvn -f example-tests/pom.xml -Pplaywright "-Dtesttr.locatorProposal=/tam/yol/validated.json" "-Dtesttr.locatorCandidate=ADAY_KIMLIGI" test
+```
+
+Maven eklentisi önerinin Registry özetini, önceki obje kaydını ve iki tekil
+tarayıcı doğrulamasını kontrol eder. Yalnızca seçilen objenin CSS alanını
+bellekte değiştirir. Derleyici aynı kaynakları iki Registry ile çözümler.
+Ortak adımlar, önkoşullar ve temizlik dahil çözümlenmiş adımları değişen
+senaryolar Surefire ile çalışır. Eşleşen senaryo yoksa deneme hata verir.
+Eski Registry veya doğrulanmamış aday için yeni öneri ve doğrulama gerekir.
+
+Sonuçlar normal JUnit raporlarına yazılır. Ürün davranışı beklenen değerle
+çelişirse test başarısız kalır; `testtr:analyze` ilgili testcase için gözlenen
+farkı sınıflandırır. Önceki koşumların XML dosyalarını ayırmak için temiz bir
+rapor dizini kullanın. `clean test` kullanıyorsanız doğrulanmış öneriyi
+`target/` dışında saklayın. Parametresiz sonraki Maven koşumu kaynak Registry’yi
+kullanır. Kalıcı bir Registry snapshot’ı oluşturmak ayrı bir Discovery işlemidir.
+
+Gerçek tarayıcı kabul testi için TestTR Maven eklentisi ve runner-support
+yerel Maven deposuna kurulmuş, Discovery JAR’ı paketlenmiş ve Chrome ile
+Discovery Chromium kurulmuş olmalıdır. TestTR dizininden
+`python maven-plugin/src/test/acceptance/locator_trial.py` çalıştırın.

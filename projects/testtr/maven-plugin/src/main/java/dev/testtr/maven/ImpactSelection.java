@@ -16,16 +16,20 @@ final class ImpactSelection {
     }
 
     static void apply(ImpactAnalyzer.Report report, Properties user, Properties project) {
+        applyIds(report.selected().stream().map(s -> s.scenarioId()).toList(), user, project);
+    }
+
+    static void applyIds(java.util.List<String> ids, Properties user, Properties project) {
         check(user, project);
-        for (var selection : report.selected()) {
-            if (!selection.scenarioId().matches("Scenario_[a-f0-9]{64}Test"))
+        for (String id : ids) {
+            if (!id.matches("Scenario_[a-f0-9]{64}Test"))
                 throw new IllegalArgumentException("Geçersiz senaryo sınıf kimliği.");
         }
-        if (report.selected().isEmpty()) {
+        if (ids.isEmpty()) {
             user.setProperty("skipTests", "true");
             project.setProperty("skipTests", "true");
         } else {
-            String tests = report.selected().stream().map(s -> "dev.testtr.generated." + s.scenarioId())
+            String tests = ids.stream().map(id -> "dev.testtr.generated." + id)
                     .distinct().collect(Collectors.joining(","));
             user.setProperty("test", tests);
             project.setProperty("test", tests);

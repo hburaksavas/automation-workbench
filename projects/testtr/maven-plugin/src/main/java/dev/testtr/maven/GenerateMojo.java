@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.ArrayList;
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.descriptor.PluginDescriptor;
@@ -34,10 +36,24 @@ public final class GenerateMojo extends AbstractMojo {
     @Parameter(property = "testtr.codeRevision")
     private String codeRevision;
 
+    @Parameter(property = "testtr.locatorProposal")
+    private File locatorProposal;
+    @Parameter(property = "testtr.locatorCandidate")
+    private String locatorCandidate;
+    @Parameter(defaultValue = "${session}", readonly = true, required = true)
+    private MavenSession session;
+
     @Override public void execute() throws MojoExecutionException {
         try {
             var target = ScenarioCompiler.Target.valueOf(framework.toUpperCase(Locale.ROOT));
             var compiler = new ScenarioCompiler();
+            boolean trial = locatorProposal != null || locatorCandidate != null;
+            var affected = new ArrayList<String>();
+            if (trial) {
+                if (locatorProposal == null || locatorCandidate == null || locatorCandidate.isBlank() || session.getProjects().size() != 1)
+                    throw new MojoExecutionException("Locator denemesi tek test modülü, öneri dosyası ve açık aday kimliği gerektirir.");
+                ImpactSelection.check(session.getUserProperties(), project.getProperties());
+            }
             var generated = new LinkedHashMap<String, String>();
             Path requirementsPath = requirements == null
                     ? project.getBasedir().toPath().resolve("src/test/requirements.json") : requirements.toPath();
@@ -47,12 +63,17 @@ public final class GenerateMojo extends AbstractMojo {
                 try (var paths = Files.walk(sourceDirectory.toPath())) {
                     var sources = paths.filter(p -> p.toString().endsWith(".testtr")).sorted().toList();
                     var metadata = new LinkedHashMap<String, String>();
+                    ObjectRegistry baseline = null;
                     ObjectRegistry objects = null;
                     if (!sources.isEmpty()) {
                         Path registryPath = project.getBasedir().toPath().resolve("src/test/registry");
                         if (registry != null) registryPath = registry.toPath();
                         else if (!Files.exists(registryPath)) registryPath = registryPath.resolveSibling("registry.json");
                         objects = ObjectRegistry.load(registryPath);
+                        if (trial) {
+                            baseline = objects;
+                            objects = LocatorTrial.prepare(baseline, locatorProposal.toPath(), locatorCandidate);
+                        }
                         metadata.put("registrySha256", objects.sha256());
                         metadata.put("compilerVersion", plugin.getVersion());
                         metadata.put("framework", target.name());
@@ -64,14 +85,23 @@ public final class GenerateMojo extends AbstractMojo {
                     }
                     for (Path source : sources) {
                         String relative = sourceDirectory.toPath().relativize(source).toString().replace('\\', '/');
-                        for (var scenario : compiler.parseAll(source, objects, helpers.toPath(), catalog)) {
+                        var scenarios = compiler.parseAll(source, objects, helpers.toPath(), catalog);
+                        var original = trial ? compiler.parseAll(source, baseline, helpers.toPath(), catalog) : scenarios;
+                        for (int i = 0; i < scenarios.size(); i++) {
+                            var scenario = scenarios.get(i);
                             String name = ScenarioIdentity.className(relative, scenario.name());
+                            if (trial && !scenario.equals(original.get(i))) affected.add(name);
                             var scenarioMetadata = new LinkedHashMap<>(metadata);
                             if (catalog != null) scenarioMetadata.putAll(catalog.metadata(scenario.requirement(), relative));
                             generated.put(name + ".java", compiler.generate(scenario, relative, name, target, scenarioMetadata));
                         }
                     }
                 }
+            }
+            if (trial) {
+                if (affected.isEmpty()) throw new MojoExecutionException("Seçilen locator hiçbir senaryoyu etkilemiyor.");
+                ImpactSelection.applyIds(affected, session.getUserProperties(), project.getProperties());
+                getLog().info("Locator adayı " + locatorCandidate + " için seçilen senaryolar: " + affected);
             }
             Path root = Path.of(project.getBuild().getDirectory(), "generated-test-sources", "testtr");
             Path output = root.resolve("dev/testtr/generated");

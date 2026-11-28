@@ -15,6 +15,8 @@ public final class Main {
             case "discover" -> Set.of("url","output","browser","channel","connect","cdp","duration","headless","flow");
             case "suggest-registry" -> Set.of("discovery","registry","page-map","base-url","output");
             case "validate-registry" -> Set.of("proposal","output","flow","browser","channel","connect","cdp","headless");
+            case "review-locators" -> Set.of("proposal", "output");
+            case "measure-locators" -> Set.of("reviews");
             case "apply-registry" -> Set.of("proposal","registry","accept","output");
             case "mcp" -> Set.of("root","allow-tools");
             default -> throw new IllegalArgumentException("Unknown command: " + command);
@@ -45,6 +47,11 @@ public final class Main {
                 OutputPaths.protect(Path.of(required(options,"output")), inputs);
                 suggestions.save(Path.of(required(options,"output")), new LocatorValidator().validate(Path.of(required(options,"proposal")), options, new AtomicBoolean()));
             }
+            case "review-locators" -> LocatorMetrics.createReview(Path.of(required(options, "proposal")), Path.of(required(options, "output")));
+            case "measure-locators" -> {
+                var reviews = Arrays.stream(required(options, "reviews").split(",", -1)).map(Path::of).toList();
+                System.out.println(LocatorMetrics.measure(reviews).toPrettyString());
+            }
             case "apply-registry" -> suggestions.apply(Path.of(required(options,"proposal")), Path.of(required(options,"registry")), new HashSet<>(Arrays.asList(required(options,"accept").split(","))), Path.of(required(options,"output")));
             case "mcp" -> {
                 try (McpServer server = new McpServer(Path.of(required(options,"root")), options.get("allow-tools"))) { server.serve(System.in, System.out); }
@@ -64,6 +71,8 @@ public final class Main {
                                [--page-map FILE] [--base-url URL]
               validate-registry --proposal FILE --output VALIDATED.json [--flow FILE] [--browser chromium]
                                 [--channel chrome|msedge] [--connect WS | --cdp HTTP] [--headless true|false]
+              review-locators --proposal FILE --output NEW_REVIEW.json
+              measure-locators --reviews REVIEW.json[,REVIEW2.json]
               apply-registry --proposal FILE --registry FILE_OR_DIR --accept ID[,ID2] --output NEW_REGISTRY.json
               mcp --root PROJECT_DIR [--allow-tools TOOL,TOOL]
             Legacy --url syntax is supported. Registry application always creates a separate snapshot.

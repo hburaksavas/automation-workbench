@@ -264,3 +264,42 @@ eşleşmeleri, HTML kaçışlarını, eski öneri/girdi dosyası korumasını, g
 tarayıcıyla iki oturumda doğrulamayı ve seçili aday aktarımını kapsar. MCP testleri
 initialize/tool şemalarını, stdio JSON-RPC çıktılarını, tool kısıtlamasını,
 proje kökü kontrolünü, gerçek keşif işi iptalini ve iş zaman aşımını doğrular.
+
+
+## Locator önerilerinin kabul ve hata oranları
+
+İncelemek istediğiniz her Discovery öneri raporu için bir karar dosyası oluşturun.
+Tarayıcı doğrulaması yapıldıysa doğrulanmış raporu seçin.
+
+```shell
+java -jar target/testtr-discovery-0.1.0-SNAPSHOT.jar review-locators --proposal validated.json --output review.json
+java -jar target/testtr-discovery-0.1.0-SNAPSHOT.jar measure-locators --reviews review.json
+```
+
+İlk komut, `changeKind` değeri `locator-change` olan her aday için bir kayıt
+açar. Elle incelemeye ayrılan locator değişiklikleri de kapsamdadır. Diff’i ve
+varsa deneme koşumunu inceledikten sonra `review.json` içindeki adayın iki
+alanını birbirinden bağımsız doldurun:
+
+| Alan | Değerler | Anlamı |
+|---|---|---|
+| `decision` | `pending`, `accepted`, `rejected` | İnceleyenin öneri hakkında verdiği kabul veya ret kararı |
+| `assessment` | `unknown`, `correct`, `incorrect` | İnceleyenin locator’ın amaçlanan objeyi doğru seçtiğine ilişkin değerlendirmesi |
+
+Örneğin deneme doğru düğmeyi buluyor ancak düğme beklenmedik biçimde devre
+dışıysa iş kuralı testi başarısız olur. Locator’ın doğruluğunu düğmenin
+kimliğine ilişkin kanıta göre değerlendirin. Kayıt oluşturulduğunda iki alan
+sırasıyla `pending` ve `unknown` olur. Karar dosyası Registry’yi güncellemez.
+
+İkinci komut adayları, kararlarını, tarayıcı doğrulama durumunu ve toplamları
+JSON olarak standart çıktıya yazar. Birden fazla öneri grubunu toplamak için
+`--reviews review-1.json,review-2.json` kullanın. Kabul oranı
+`accepted / (accepted + rejected)`, hatalı öneri oranı
+`incorrect / (correct + incorrect)` olarak hesaplanır. Payda sıfırsa oran
+`null` olur. Bekleyen ve doğruluğu bilinmeyen adayların sayıları raporda ayrıca
+yer alır.
+
+Karar dosyasını öneri raporuyla birlikte saklayın. Öneri yolu karar dosyasına
+göre çözülür ve içerik özeti kontrol edilir. Aynı öneri üretiminin iki kopyası
+birlikte verilirse komut hata verir. Kararı değiştirmek için mevcut karar
+dosyasını düzenleyin; yeniden oluşturma komutu mevcut dosyanın üzerine yazmaz.

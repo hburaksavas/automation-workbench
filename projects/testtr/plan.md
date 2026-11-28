@@ -213,20 +213,35 @@ VS Code istemcisi `../testtr-vscode/` içinde eklendi. İki ayrı stdio bağlant
 ## Faz 6 — Hata analizi ve kontrollü bakım
 
 - [x] Koşum hatalarını uygulama davranışı, locator, veri, ortam ve kararsız koşum olarak sınıflandır. Kanıt yetersizse sonucu belirsiz olarak işaretle.
-- [ ] Locator değişikliğini sınırlı kapsamda öner ve etkilenen testleri yeniden çalıştır. İş kuralına ait doğrulamayı ve beklenen değeri koru. Ürün davranışıyla gereksinim arasındaki farkı hata olarak raporla.
+- [x] Locator değişikliğini sınırlı kapsamda öner ve etkilenen testleri yeniden çalıştır. İş kuralına ait doğrulamayı ve beklenen değeri koru. Ürün davranışıyla gereksinim arasındaki farkı hata olarak raporla.
 - [ ] Önce öneri modunda ölçüm yap. Sonra yalnızca proje politikasının izin verdiği, tarayıcıda doğrulanmış ve geri alınabilir değişiklikleri otomatik uygula.
 
-İlk hata analizi sürümü, tipli ve değer içermeyen runtime tanı kodlarını JUnit sonuçlarına taşır. Sır maskelenirken kod korunur; serbest hata metni neden olarak yorumlanmaz. Ortak analiz çekirdeği `testtr:analyze`, MCP `analyze_results`/`read_results` ve VS Code hata analizi komutunda kullanılır. Bulunamayan obje, genel timeout ve eski kodsuz raporlar belirsiz kalır. Kararsızlık yalnızca aynı testcase içindeki açık başarısız-deneme/başarı kaydıyla gözlenir; farklı koşumlar birleştirilmez. Birincil hata ve test sonucu korunur; tüm sonuçlarda kök neden doğrulanmamıştır ve otomatik bakım kapalıdır. Locator onarımı ve ölçümlü otomatik uygulama sonraki işlerdir. Ayrıntılar `hata-analizi.md` içindedir.
+İlk hata analizi sürümü, tipli ve değer içermeyen runtime tanı kodlarını JUnit sonuçlarına taşır. Sır maskelenirken kod korunur; serbest hata metni neden olarak yorumlanmaz. Ortak analiz çekirdeği `testtr:analyze`, MCP `analyze_results`/`read_results` ve VS Code hata analizi komutunda kullanılır. Bulunamayan obje, genel timeout ve eski kodsuz raporlar belirsiz kalır. Kararsızlık yalnızca aynı testcase içindeki açık başarısız-deneme/başarı kaydıyla gözlenir; farklı koşumlar birleştirilmez. Birincil hata ve test sonucu korunur; tüm sonuçlarda kök neden doğrulanmamıştır ve otomatik bakım kapalıdır. Ayrıntılar `hata-analizi.md` içindedir.
 
 Windows doğrulaması: Playwright ve MCP kabul profiliyle tam `clean verify` 91 testle geçti; Selenium ve Selenide örnek test koşumları da başarılı. VS Code tarafında 13 protokol/komut testi ve gerçek server'larla, sırlı koşumdaki tipli hatanın JUnit → MCP → istemci analizine taşınmasını da içeren kabul testi geçti (toplam 14). Maven `analyze` hedefi gerçek örnek raporlarında doğrulandı. Ubuntu CI sonucu ve önceki canlı Extension Host kontrolü henüz doğrulanmadı.
 
 Yeniden deneme kanıtları `retryFailures` alanıyla ayrı sunulur. Her kaydın tipli
 hata analizi ve rapor genelinde `retryFailureCount` bulunur; nihai test sonucu ve
 test bazındaki kategori sayaçları korunur. Bu kayıtlar otomatik yeniden koşum veya
-bakım başlatmaz. Kontrollü locator önerisi ve yeniden koşum maddesi açık kalır.
+bakım başlatmaz.
 21 Kasım 2026 Windows doğrulamasında `-pl compiler,maven-plugin,mcp-server -am test
 -Pmcp-acceptance` ile 75 test geçti; atlanan test olmadı. Maven JSON çıktısı ve
 MCP yanıtında yeniden deneme kanıtı ile hassas ayrıntıların gizlenmesi doğrulandı.
+
+28 Kasım 2026 Windows kabul testinde Discovery, değişen düğmenin locator’ını iki
+tarayıcı context’inde doğruladı. Açıkça seçilen adayla Maven, iki senaryodan
+yalnızca etkilenen senaryoyu çalıştırdı. Locator denemesi geçti; düğme devre
+dışı bırakıldığında aynı senaryo başarısız kaldı ve JUnit analizi farkı
+`application-behavior` olarak raporladı. Kaynak Registry korundu. Kullanım
+örneği `hata-analizi.md` içindedir. Öneri kalitesinin ölçülmesi ve politika
+kapsamında otomatik uygulama açık kalır.
+
+Discovery CLI’daki `review-locators` ve `measure-locators` komutları,
+locator önerilerinin kabul oranını ve inceleyenin hatalı bulduğu önerilerin
+oranını ayrı hesaplar. Bekleyen kararlar ve doğruluğu bilinmeyen adaylar
+sayılarıyla gösterilir. Kullanım ve payda tanımları
+[Discovery README](../testtr-discovery/README.md) içindedir. Gerçek proje
+kararlarıyla ölçüm ve politika bazlı otomatik uygulama bekliyor.
 
 **Kabul ölçütü.** Kontrollü locator değişikliği Registry güncellemesiyle giderilir. Kontrollü iş kuralı ihlalinde doğrulama başarısız kalır ve doğru bulgu raporlanır.
 

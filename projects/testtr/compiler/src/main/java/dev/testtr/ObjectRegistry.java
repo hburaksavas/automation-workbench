@@ -60,6 +60,15 @@ public final class ObjectRegistry {
         return new ObjectRegistry(pages, HexFormat.of().formatHex(digest.digest()));
     }
 
+    /** Registry document in the same merged form used by Discovery proposals. */
+    public static ObjectRegistry fromPages(JsonNode pages) throws IOException {
+        var mapper = new ObjectMapper();
+        var document = mapper.createObjectNode();
+        document.set("pages", pages.deepCopy());
+        byte[] bytes = mapper.writeValueAsBytes(document);
+        return new ObjectRegistry(document.get("pages"), HexFormat.of().formatHex(sha256Digest().digest(bytes)));
+    }
+
     private static void merge(ObjectNode destination, JsonNode overlay) {
         overlay.fields().forEachRemaining(field -> {
             JsonNode previous = destination.get(field.getKey());

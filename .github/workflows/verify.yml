@@ -49,6 +49,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           java -cp target/testtr-discovery-0.1.0-SNAPSHOT.jar com.microsoft.playwright.CLI install --with-deps chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify scoped locator reruns in Chrome
+        run: python maven-plugin/src/test/acceptance/locator_trial.py
       - name: Verify editor commands and both real MCP servers
         working-directory: projects/testtr-vscode
         shell: pwsh
