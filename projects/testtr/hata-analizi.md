@@ -140,3 +140,39 @@ Gerçek tarayıcı kabul testi için TestTR Maven eklentisi ve runner-support
 yerel Maven deposuna kurulmuş, Discovery JAR’ı paketlenmiş ve Chrome ile
 Discovery Chromium kurulmuş olmalıdır. TestTR dizininden
 `python maven-plugin/src/test/acceptance/locator_trial.py` çalıştırın.
+
+## Kontrollü Registry güncellemesi
+
+Tek modüllü, Playwright profilli projelerde `src/test/registry.json` için
+TestTR dizininden çalıştırın. Discovery JAR'ını önce paketleyin. Modülde
+TestTR generate ve Surefire bağlı olmalı. Çok dosyalı Registry'ler için
+ayrı snapshot akışını kullanın.
+
+1. Discovery ile doğrulanmış öneriyi üretin. `review-locators` çıktısında
+   kararı ve doğruluk değerlendirmesini kaydedin. `measure-locators` ile
+   sonuçları inceleyin. Çalışan bir CSS'in eşdeğerini reddedin.
+2. [Discovery politikasında](../testtr-discovery/README.md) izin verilen
+   objeleri belirleyin. Aktif dosyaya yazmayı açmak için `enabled` yanında
+   `"promote": true` kullanın. Bu alan yoksa güncelleme kapalıdır.
+3. Öneri, karar ve politika dosyalarını Maven'ın temizlediği `target` dışında
+   tutun. Güvenilen bir çalışma kopyasında, eşzamanlı yazan başka bir süreç
+   olmadan çalıştırın.
+
+```powershell
+python promote_locator.py D:\proje validated.json locator-policy.json review.json
+```
+
+Betik ölçümü yeniden hesaplar. Politikanın seçtiği tek adayın kararı
+`accepted`, değerlendirmesi `correct` olmalıdır. Yalnızca bu adayın etkilediği
+senaryolar `clean test` ile çalışır. Başarısız, atlanan, yeniden deneme hatası
+içeren veya boş koşum güncellemeyi durdurur. Başarıda politika ve kanıt süresi
+tekrar kontrol edilir. Girdiler değişmemişse özgün dosya `registry.json.bak`
+olarak saklanır ve yeni Registry aynı dosya sisteminde tek işlemle yerleştirilir.
+Mevcut yedeğin üzerine yazılmaz. Sonraki güncellemeden önce yedeği arşivleyin.
+
+Geri almak için arada başka düzenleme yapılmadığını kontrol edin ve modül
+dizininde aşağıdaki komutu çalıştırın. Sonra normal test koşumunu tekrarlayın.
+
+```powershell
+Copy-Item -LiteralPath src/test/registry.json.bak -Destination src/test/registry.json -Force
+```

@@ -10,6 +10,8 @@ import java.nio.file.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class McpServerTest {
+    // Cold browser startup and driver shutdown can each take tens of seconds on Windows.
+    private static final long BROWSER_WAIT = java.time.Duration.ofMinutes(2).toNanos();
     @TempDir Path temp;
     ObjectNode request(String method) { return JsonFiles.JSON.createObjectNode().put("jsonrpc","2.0").put("id",1).put("method",method); }
     void initialize(McpServer server) {
@@ -48,7 +50,7 @@ class McpServerTest {
             initialize(server);
             JsonNode response = call(server,"start_discovery",JsonFiles.JSON.createObjectNode().put("url",temp.resolve("page.html").toUri().toString()).put("output","discovery.json").put("duration",60));
             String id = response.path("result").path("structuredContent").path("jobId").asText(); assertFalse(id.isBlank(), response.toString());
-            long deadline = System.nanoTime() + 20_000_000_000L;
+            long deadline = System.nanoTime() + BROWSER_WAIT;
             while ((!Files.exists(temp.resolve("discovery.json")) || JsonFiles.read(temp.resolve("discovery.json")).path("objects").isEmpty()) && System.nanoTime() < deadline) Thread.sleep(50);
             assertTrue(Files.exists(temp.resolve("discovery.json")));
             assertFalse(JsonFiles.read(temp.resolve("discovery.json")).path("objects").isEmpty());
@@ -79,7 +81,7 @@ class McpServerTest {
             ObjectNode mcp = (ObjectNode)JsonFiles.read(temp.resolve("proposal.json")); cli.remove("generatedAt"); mcp.remove("generatedAt"); assertEquals(cli,mcp);
             result = call(server,"validate_registry",JsonFiles.JSON.createObjectNode().put("proposal","proposal.json").put("output","validated.json"));
             String jobId = result.path("result").path("structuredContent").path("jobId").asText(); assertFalse(jobId.isBlank(),result.toString());
-            long deadline = System.nanoTime()+20_000_000_000L; String status;
+            long deadline = System.nanoTime() + BROWSER_WAIT; String status;
             do {
                 Thread.sleep(50); status = call(server,"job_status",JsonFiles.JSON.createObjectNode().put("jobId",jobId)).path("result").path("structuredContent").path("status").asText();
             } while (!java.util.Set.of("completed","failed").contains(status) && System.nanoTime()<deadline);

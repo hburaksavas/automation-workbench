@@ -303,3 +303,40 @@ Karar dosyasını öneri raporuyla birlikte saklayın. Öneri yolu karar dosyas�
 göre çözülür ve içerik özeti kontrol edilir. Aynı öneri üretiminin iki kopyası
 birlikte verilirse komut hata verir. Kararı değiştirmek için mevcut karar
 dosyasını düzenleyin; yeniden oluşturma komutu mevcut dosyanın üzerine yazmaz.
+
+## Politika ile locator snapshot'ı
+
+`apply-locator-policy`, açıkça etkinleştirilen proje politikasına göre adayları
+seçer; kaynak Registry'yi değiştirmeden yeni tam snapshot üretir.
+
+```json
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "allowedObjects": { "Giriş": ["Kaydet"] },
+  "maxChanges": 1,
+  "maxValidationAgeSeconds": 300
+}
+```
+
+```powershell
+java -jar target/testtr-discovery-0.1.0-SNAPSHOT.jar apply-locator-policy --proposal validated.json --registry registry.json --policy locator-policy.json --output registry-next.json > policy-result.json
+```
+
+Yalnızca izin verilen mevcut objelerin CSS locator değişiklikleri seçilir.
+Obje tipi ve önceki kayıt korunur; inceleme gerekçesi bulunan adaylar seçilmez.
+İki farklı doğrulama geçişinde de eski CSS sıfır, yeni CSS tek öğe bulmalıdır.
+Sayfa adresi Registry ile eşleşmeli, iki geçişin zamanları politika
+süresi içinde kalmalıdır. Registry özeti değişmişse işlem durur. Uygun aday
+sayısı sınırı aşarsa tüm uygun adaylar incelemeye ayrılır; kısmi seçim yapılmaz.
+Hiç aday seçilmezse snapshot oluşturulmaz. Var olan çıktı üzerine yazılmaz.
+
+Standart çıktıda her adayın kararı/gerekçesi, seçilen sayı, uygulama sonucu,
+politika ve öneri özetleri bulunur. Raporu yeni bir dosyaya saklayın.
+Geri dönüş için önceki Registry kullanılmaya devam edilir. Yeni snapshot'ı
+TestTR'nin sınırlı locator denemesinde kullanarak etkilenen senaryoları çalıştırın.
+Bu komut test sonucu değerlendirmez, aktif Registry'yi değiştirmez ve zamanlayıcı
+kurmaz. İlk sürüm CLI içindir; MCP ve VS Code politika komutları henüz yoktur.
+Politika ve doğrulanmış öneri dosyaları güvenilen proje girdileridir; JSON
+kanıtları imzalı tarayıcı tasdiki değildir. Aktif Registry güncellemesi için
+[TestTR'nin deneme ve geri dönüş akışını](../testtr/hata-analizi.md#kontrollü-registry-güncellemesi) kullanın.

@@ -31,6 +31,16 @@ class RegistryWorkflowTest {
         JsonNode objects = JsonFiles.read(snapshot).path("pages").path("Müşteri").path("objects");
         assertTrue(objects.path("Kaydet").path("css").asText().contains("save")); assertFalse(objects.has("Müşteri No"));
         assertEquals(original, Files.readString(registry));
+        Path policy = temp.resolve("policy.json"), automatic = temp.resolve("automatic.json");
+        var rules = JsonFiles.JSON.createObjectNode().put("schemaVersion", 1).put("enabled", true)
+                .put("maxChanges", 1).put("maxValidationAgeSeconds", 300);
+        rules.putObject("allowedObjects").putArray("Müşteri").add("Kaydet");
+        JsonFiles.write(policy, rules);
+        Main.main(new String[]{"apply-locator-policy", "--proposal", validated.toString(), "--registry", registry.toString(),
+                "--policy", policy.toString(), "--output", automatic.toString()});
+        assertEquals(JsonFiles.read(snapshot), JsonFiles.read(automatic));
+        assertEquals(original, Files.readString(registry));
+
         // A later UI change must invalidate prior observations when revalidated.
         Files.writeString(page,"<button id='save'>Başka işlem</button><input id='no'>");
         Main.main(new String[]{"validate-registry","--proposal",proposal.toString(),"--output",temp.resolve("failed.json").toString()});

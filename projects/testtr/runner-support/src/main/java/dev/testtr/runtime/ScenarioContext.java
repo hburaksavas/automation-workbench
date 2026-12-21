@@ -13,6 +13,17 @@ public final class ScenarioContext {
     private final Function<String, String> settings;
     private final Function<String, String> secrets;
     private boolean sensitive;
+    private BrowserSession session;
+
+    <T> T prepare(BrowserSession adapter, Class<T> pageType) {
+        if (session != null) throw new IllegalStateException("Session already bound");
+        session = java.util.Objects.requireNonNull(adapter);
+        return pageType.cast(java.util.Objects.requireNonNull(adapter.prepare(this)));
+    }
+
+    public <T extends BrowserSession> T session(Class<T> type) {
+        return type.cast(java.util.Objects.requireNonNull(session, "No scenario session"));
+    }
 
     public ScenarioContext() {
         this(System::getProperty, System::getenv);

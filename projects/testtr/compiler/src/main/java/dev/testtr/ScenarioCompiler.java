@@ -258,12 +258,13 @@ public final class ScenarioCompiler {
             case SELENIUM -> "var options = new org.openqa.selenium.chrome.ChromeOptions();\n"
                     + "        options.addArguments(\"--headless=new\");\n"
                     + "        var driver = new org.openqa.selenium.chrome.ChromeDriver(options);";
-            case PLAYWRIGHT -> "var playwright = com.microsoft.playwright.Playwright.create();";
+            case PLAYWRIGHT -> "try (var adapter = dev.testtr.runtime.BrowserSession.configured(context);\n"
+                    + "             var playwright = adapter == null ? com.microsoft.playwright.Playwright.create() : null) {";
         };
         String close = switch (target) {
             case SELENIDE -> "com.codeborne.selenide.Selenide.closeWebDriver();";
             case SELENIUM -> "driver.quit();";
-            case PLAYWRIGHT -> "playwright.close();";
+            case PLAYWRIGHT -> "";
         };
         Map<String, String> metadata = new LinkedHashMap<>();
         metadata.put("scenarioId", className);
@@ -283,11 +284,16 @@ public final class ScenarioCompiler {
                 .append("    void scenario() {\n")
                 .append("        System.out.println(").append(quote("TESTTR " + report)).append(");\n")
                 .append("        var context = new dev.testtr.runtime.ScenarioContext();\n")
-                .append("        ").append(setup).append("\n        try {\n");
+                .append("        ").append(setup).append(target == Target.PLAYWRIGHT ? "\n" : "\n        try {\n");
         if (target == Target.PLAYWRIGHT) code.append(
-                "            var browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setChannel(\"chrome\").setHeadless(true));\n"
-                + "            var page = browser.newPage();\n"
-                + "            page.setDefaultTimeout(dev.testtr.runtime.UiContract.timeoutMillis());\n");
+                "            com.microsoft.playwright.Page page;\n"
+                + "            if (adapter != null) {\n"
+                + "                page = adapter.prepare(com.microsoft.playwright.Page.class);\n"
+                + "            } else {\n"
+                + "                var browser = playwright.chromium().launch(new com.microsoft.playwright.BrowserType.LaunchOptions().setChannel(\"chrome\").setHeadless(true));\n"
+                + "                page = browser.newPage();\n"
+                + "                page.setDefaultTimeout(dev.testtr.runtime.UiContract.timeoutMillis());\n"
+                + "            }\n");
         StringBuilder methods = new StringBuilder();
         code.append("            Throwable primary = null;\n            try {\n");
         appendSteps(code, scenario.steps(), target, methods, "                ");
@@ -305,7 +311,8 @@ public final class ScenarioCompiler {
             .append("                } finally {\n")
             .append("                    context.reportCleanup(cleanupStatus);\n")
             .append("                }\n            }\n");
-        return code.append("        } finally {\n            ").append(close).append("\n        }\n    }\n")
+        if (target != Target.PLAYWRIGHT) code.append("        } finally {\n            ").append(close).append("\n");
+        return code.append("        }\n    }\n")
                 .append(methods).append("}\n").toString();
     }
 

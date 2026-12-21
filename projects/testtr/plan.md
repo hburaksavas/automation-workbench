@@ -214,7 +214,7 @@ VS Code istemcisi `../testtr-vscode/` içinde eklendi. İki ayrı stdio bağlant
 
 - [x] Koşum hatalarını uygulama davranışı, locator, veri, ortam ve kararsız koşum olarak sınıflandır. Kanıt yetersizse sonucu belirsiz olarak işaretle.
 - [x] Locator değişikliğini sınırlı kapsamda öner ve etkilenen testleri yeniden çalıştır. İş kuralına ait doğrulamayı ve beklenen değeri koru. Ürün davranışıyla gereksinim arasındaki farkı hata olarak raporla.
-- [ ] Önce öneri modunda ölçüm yap. Sonra yalnızca proje politikasının izin verdiği, tarayıcıda doğrulanmış ve geri alınabilir değişiklikleri otomatik uygula.
+- [x] Önce öneri modunda ölçüm yap. Sonra yalnızca proje politikasının izin verdiği, tarayıcıda doğrulanmış ve geri alınabilir değişiklikleri otomatik uygula.
 
 İlk hata analizi sürümü, tipli ve değer içermeyen runtime tanı kodlarını JUnit sonuçlarına taşır. Sır maskelenirken kod korunur; serbest hata metni neden olarak yorumlanmaz. Ortak analiz çekirdeği `testtr:analyze`, MCP `analyze_results`/`read_results` ve VS Code hata analizi komutunda kullanılır. Bulunamayan obje, genel timeout ve eski kodsuz raporlar belirsiz kalır. Kararsızlık yalnızca aynı testcase içindeki açık başarısız-deneme/başarı kaydıyla gözlenir; farklı koşumlar birleştirilmez. Birincil hata ve test sonucu korunur; tüm sonuçlarda kök neden doğrulanmamıştır ve otomatik bakım kapalıdır. Ayrıntılar `hata-analizi.md` içindedir.
 
@@ -233,38 +233,87 @@ tarayıcı context’inde doğruladı. Açıkça seçilen adayla Maven, iki sena
 yalnızca etkilenen senaryoyu çalıştırdı. Locator denemesi geçti; düğme devre
 dışı bırakıldığında aynı senaryo başarısız kaldı ve JUnit analizi farkı
 `application-behavior` olarak raporladı. Kaynak Registry korundu. Kullanım
-örneği `hata-analizi.md` içindedir. Öneri kalitesinin ölçülmesi ve politika
-kapsamında otomatik uygulama açık kalır.
+örneği `hata-analizi.md` içindedir.
 
 Discovery CLI’daki `review-locators` ve `measure-locators` komutları,
 locator önerilerinin kabul oranını ve inceleyenin hatalı bulduğu önerilerin
 oranını ayrı hesaplar. Bekleyen kararlar ve doğruluğu bilinmeyen adaylar
 sayılarıyla gösterilir. Kullanım ve payda tanımları
-[Discovery README](../testtr-discovery/README.md) içindedir. Gerçek proje
-kararlarıyla ölçüm ve politika bazlı otomatik uygulama bekliyor.
+[Discovery README](../testtr-discovery/README.md) içindedir.
+
+7 Aralık 2026'da Discovery CLI'ya `apply-locator-policy` eklendi. Politika
+izin verilen objeleri, doğrulama süresini ve değişiklik sayısını sınırlar.
+Komut kaynak Registry'yi korur ve ayrı bir snapshot üretir.
+
+13 Aralık 2026'da depodaki `example-tests` projesinin `index.html` sayfası
+mevcut `src/test/registry` ile karşılaştırıldı. Dokuz adaydan altısı yeni
+obje olduğundan locator ölçümüne girmedi. Giriş Yap, Parola ve Onay için
+önerilen CSS'ler aynı ID'leri farklı biçimde seçiyordu. İki tarayıcı geçişinde
+de eski ve yeni CSS aynı tek öğeye ulaştı. Üç öneri de doğru ancak gereksiz
+olarak değerlendirildi. `measure-locators` kabul oranını 0/3, hatalı öneri
+oranını 0/3 olarak ölçtü. Bu küçük örnek üretim kalitesini göstermez.
+
+Bu ölçüm sonucunda iki geçişte de eski CSS'in sıfır eşleşme verdiğini
+kanıtlama koşulu eklendi. Üç objeye de izin verildiğinde yeni politika
+üçünü de incelemeye ayırdı ve dosya üretmedi. Aktif güncelleme kapsamı
+tek dosyalı Registry'de açıkça izin verilen ve incelemeden geçmiş tek
+bir değişiklikle sınırlıdır. [Uygulama ve geri dönüş](hata-analizi.md#kontrollü-registry-güncellemesi)
+ayrı bir komutla yürütülür. Dış projelerde politika varsayılan olarak kapalıdır.
+
+13 Aralık 2026 Windows doğrulamasında Discovery `verify` ile 21 test geçti.
+`locator_trial.py` tarayıcı kabul testinde devre dışı düğme güncellemeyi
+engelledi ve `application-behavior` bulgusu korundu. Düğme etkinleştirildiğinde
+yalnızca etkilenen senaryo denendi. Güncellemeden sonra iki senaryo da normal
+koşumda geçti. Yedekten dönüş özgün dosyayı geri getirdi ve Registry değişince
+eski öneri reddedildi.
 
 **Kabul ölçütü.** Kontrollü locator değişikliği Registry güncellemesiyle giderilir. Kontrollü iş kuralı ihlalinde doğrulama başarısız kalır ve doğru bulgu raporlanır.
 
 ## Faz 7 — Otonom orkestrasyon
 
-- [ ] Gereksinim ve PR olaylarını tek iş akışına bağla. Her işin durumunu, girdi sürümlerini ve kararlarını kaydet. Aynı olay tekrar geldiğinde mükerrer öneri veya PR üretme.
-- [ ] Aşamaları yeniden denenebilir kıl. Deneme ve model bütçesi, koşum zaman aşımı ve yetkileri proje bazında sınırla. Çelişki, yetki dışı işlem veya belirsiz eşleşmeyi incelemeye yönlendir.
-- [ ] Derleme başarısı, kabul edilen öneri oranı, yanlış bakım önerisi, kararsız koşum ve maliyeti izle. Otomatik uygulama kapsamını ölçülen sonuçlara göre genişlet.
+- [x] Gereksinim ve PR olaylarını tek iş akışına bağla. Her işin durumunu, girdi sürümlerini ve kararlarını kaydet. Aynı olay tekrar geldiğinde mükerrer öneri veya PR üretme.
+- [x] Aşamaları yeniden denenebilir kıl. Deneme ve model bütçesi, koşum zaman aşımı ve yetkileri proje bazında sınırla. Çelişki, yetki dışı işlem veya belirsiz eşleşmeyi incelemeye yönlendir.
+- [x] Derleme başarısı, kabul edilen öneri oranı, yanlış bakım önerisi, kararsız koşum ve maliyeti izle. Otomatik uygulama kapsamını ölçülen sonuçlara göre genişlet.
 
 **Kabul ölçütü.** Tanımlı bir değişiklik türü, tetiklenmeden doğrulanmış test çıktısına kadar elle müdahale gerektirmeden ilerler. İstisnalar kanıtıyla incelemeye düşer.
+
+13 Aralık 2026'da [yerel olay işleyicisi](orkestrasyon.md) ile örnek modülde
+bir gereksinim ve bir PR olayı doğrulandı. Her koşumda yedi TestTR senaryosu
+ve bir Java testi geçti. Tekrarlanan PR olayı aynı sonucu döndürdü. İşleyici
+öneri veya PR oluşturmuyor. Zaman aşımında temiz çalışma alanında yeniden
+deneme, izin denetimi ve ölçüm raporu mevcut. Model bütçesi sıfırdır.
+
+Windows'ta 11 birim testi geçti. Kesintisi canlandırılan iş aynı kimlikle
+ikinci denemede sekiz testi geçti. Aynı olayın yeniden teslimi veya
+`--resume` yarım işi kalan bütçeyle sürdürür. Gerçek tarayıcı kabul testinde
+iki kontrollü geçmiş Registry sürümüyle izin kapsamı tek deneme için
+genişletildi. Etkilenen test, güncelleme sonrası tam koşum ve geri alma
+doğrulandı. Proje politikası ve güncel inceleme zorunlu kalır. PR tetikleyicisi
+CI yapılandırmasına eklendi. Canlı GitHub Actions koşumu doğrulanmadı.
 
 ## Faz 8 — Mevcut Maven projelerine mevcut testleri koruyarak entegrasyon
 
 **Amaç.** TestTR, kurumun Gherkin/Cucumber ve Java testlerini barındıran Maven projesine isteğe bağlı bir katman olarak eklenir. Geçiş senaryo bazında yapılır; mevcut testlerin topluca dönüştürülmesi veya giriş altyapısının yeniden yazılması gerekmez. Kullanıcı kararıyla bu faz en son uygulanacaktır.
 
-- [ ] Mevcut projenin POM'unu, Cucumber runner'larını, hook'larını, tarayıcı/oturum yönetimini, giriş kodunu, test verisi hazırlığını ve raporlama akışını incele. TestTR eklenmeden önce mevcut Maven komutlarıyla test seçimini ve sonuçlarını başlangıç kaydı olarak sakla.
-- [ ] TestTR kaynak üretimini ayrı ve açıkça etkinleştirilen bir Maven profiline bağla. `.feature` ve elle yazılmış Java kaynaklarını koru; `.testtr` dosyalarını ayrı dizinde, üretilen Java'yı yalnızca `target/` altında tut. Mevcut Surefire/Failsafe ve Cucumber test seçimini, bağımlılık sürümlerini ve normal CI komutlarını koruyacak yapılandırmayı doğrula.
-- [ ] Kurumun tarayıcı ve giriş altyapısına bağlanan bir Java adaptör sözleşmesi geliştir. Tarayıcı oturumunun oluşturulması, giriş yapılması, kullanılması ve kapatılmasının hangi katmana ait olduğunu açıkça belirle. Dışarıdan sağlanan oturumu TestTR'nin yeniden açmasını veya izinsiz kapatmasını engelle; senaryo izolasyonunu ve paralel koşum davranışını tanımla. Mevcut bağımsız TestTR tarayıcı yönetimi de kullanılabilir kalsın.
-- [ ] Mevcut Java işlemlerini TestTR adımlarıyla eşle. Cucumber hook'larının üretilen JUnit testlerinde kendiliğinden çalışmadığını dikkate al; ortak giriş/hazırlık/temizlik servisleri varsa bunlara bağlan. Kod yalnızca hook içindeyse davranışını mevcut Cucumber testleriyle doğrulayarak ortak servise çıkar. Sır yönetimini, başarısız hazırlıkta temizliği ve birincil hatanın korunmasını sürdür.
-- [ ] Bir `.feature` senaryosunu pilot olarak `.testtr` biçimine dönüştür. Aynı ortam, test verisi, kurumun giriş akışı ve aynı tarayıcı oturumuyla işlemleri ve doğrulamaları karşılaştır. Pilot doğrulanana kadar mevcut senaryoyu koru; eşdeğer iki senaryonun aynı koşumda iki kez çalışmasını açık test seçimiyle yönet.
-- [ ] TestTR kapalı, yalnızca mevcut testler, yalnızca pilot TestTR testi ve birlikte koşum durumlarını doğrula. Desteklenen JDK, JUnit, Cucumber ve tarayıcı kütüphanesi sürümlerini belgeleyip profil kapatılarak eski akışa dönüşü göster. Entegrasyon ve aşamalı geçiş rehberini örnek POM ve adaptörle teslim et.
+- [x] Mevcut projenin POM'unu, Cucumber runner'larını, hook'larını, tarayıcı/oturum yönetimini, giriş kodunu, test verisi hazırlığını ve raporlama akışını incele. TestTR eklenmeden önce mevcut Maven komutlarıyla test seçimini ve sonuçlarını başlangıç kaydı olarak sakla.
+- [x] TestTR kaynak üretimini ayrı ve açıkça etkinleştirilen bir Maven profiline bağla. `.feature` ve elle yazılmış Java kaynaklarını koru; `.testtr` dosyalarını ayrı dizinde, üretilen Java'yı yalnızca `target/` altında tut. Mevcut Surefire/Failsafe ve Cucumber test seçimini, bağımlılık sürümlerini ve normal CI komutlarını koruyacak yapılandırmayı doğrula.
+- [x] Kurumun tarayıcı ve giriş altyapısına bağlanan bir Java adaptör sözleşmesi geliştir. Tarayıcı oturumunun oluşturulması, giriş yapılması, kullanılması ve kapatılmasının hangi katmana ait olduğunu açıkça belirle. Dışarıdan sağlanan oturumu TestTR'nin yeniden açmasını veya izinsiz kapatmasını engelle; senaryo izolasyonunu ve paralel koşum davranışını tanımla. Mevcut bağımsız TestTR tarayıcı yönetimi de kullanılabilir kalsın.
+- [x] Mevcut Java işlemlerini TestTR adımlarıyla eşle. Cucumber hook'larının üretilen JUnit testlerinde kendiliğinden çalışmadığını dikkate al; ortak giriş/hazırlık/temizlik servisleri varsa bunlara bağlan. Kod yalnızca hook içindeyse davranışını mevcut Cucumber testleriyle doğrulayarak ortak servise çıkar. Sır yönetimini, başarısız hazırlıkta temizliği ve birincil hatanın korunmasını sürdür.
+- [x] Bir `.feature` senaryosunu pilot olarak `.testtr` biçimine dönüştür. Aynı ortam, test verisi, kurumun giriş akışı ve aynı tarayıcı oturumuyla işlemleri ve doğrulamaları karşılaştır. Pilot doğrulanana kadar mevcut senaryoyu koru; eşdeğer iki senaryonun aynı koşumda iki kez çalışmasını açık test seçimiyle yönet.
+- [x] TestTR kapalı, yalnızca mevcut testler, yalnızca pilot TestTR testi ve birlikte koşum durumlarını doğrula. Desteklenen JDK, JUnit, Cucumber ve tarayıcı kütüphanesi sürümlerini belgeleyip profil kapatılarak eski akışa dönüşü göster. Entegrasyon ve aşamalı geçiş rehberini örnek POM ve adaptörle teslim et.
 
 **Kabul ölçütü.** TestTR profili kapalıyken mevcut test komutları, seçilen testler ve davranışlar başlangıç kaydıyla aynı kalır. Profil açıkken pilot TestTR senaryosu kurumun mevcut giriş ve tarayıcı altyapısıyla başarılı çalışır; mevcut Gherkin ve Java testleri de çalışmaya devam eder. Beklenmeyen ek tarayıcı oturumu, mükerrer senaryo koşumu veya başka bir senaryoya ait oturumun kapatılması oluşmaz. Pilotun hatası kendi Türkçe kaynak satırına bağlanır ve mevcut raporlama akışı korunur.
+
+**17 Aralık 2026 – Şablon pilotu.** Bu bölümdeki işaretler indirilen
+[Cucumber Java Skeleton](https://github.com/cucumber/cucumber-java-skeleton/tree/63cf130ccd4b4095cdaa1e696452e956f1152087)
+üzerindeki [örnek entegrasyonu](coexistence/README.md) kapsar. Kurumun
+gerçek giriş sistemi ve CI ortamı bu çalışmaya dahil değildir. Şablonda
+oturum ve giriş kodu olmadığı için örneğe yerel hesap servisi eklendi.
+Orijinal beş kaynak dosyası korundu. Tamamlanmamış Belly adımı ilk koşumda
+da atlanıyordu. Profil kapalıyken üç test geçti ve bir test atlandı.
+Birlikte koşumda üç test geçti. Belly ve eşdeğer Gherkin senaryosu atlandı.
+Yalnız pilot koşumu, temizlemeden geri dönüş ve kontrollü hata için
+Türkçe kaynak konumu doğrulandı. Adaptör ilk sürümde Playwright içindir.
 
 ## Değerlendirmeye açık ilk faz önerileri
 

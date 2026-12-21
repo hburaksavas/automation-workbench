@@ -1,0 +1,5 @@
+{
+  "pages": {
+    "Hesap": {"url": "account.html", "objects": {"Bakiye": {"type": "text", "css": "output"}}}
+  }
+}

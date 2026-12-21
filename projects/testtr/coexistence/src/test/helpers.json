@@ -1,0 +1,3 @@
+{
+  "Bakiyeyi aç": {"method": "pilot.AccountAdapter.balance", "inputs": {}, "result": "void"}
+}

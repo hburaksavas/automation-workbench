@@ -17,6 +17,7 @@ public final class Main {
             case "validate-registry" -> Set.of("proposal","output","flow","browser","channel","connect","cdp","headless");
             case "review-locators" -> Set.of("proposal", "output");
             case "measure-locators" -> Set.of("reviews");
+            case "apply-locator-policy" -> Set.of("proposal", "registry", "policy", "output");
             case "apply-registry" -> Set.of("proposal","registry","accept","output");
             case "mcp" -> Set.of("root","allow-tools");
             default -> throw new IllegalArgumentException("Unknown command: " + command);
@@ -52,6 +53,9 @@ public final class Main {
                 var reviews = Arrays.stream(required(options, "reviews").split(",", -1)).map(Path::of).toList();
                 System.out.println(LocatorMetrics.measure(reviews).toPrettyString());
             }
+            case "apply-locator-policy" -> System.out.println(LocatorPolicy.apply(
+                    Path.of(required(options, "proposal")), Path.of(required(options, "registry")),
+                    Path.of(required(options, "policy")), Path.of(required(options, "output"))).toPrettyString());
             case "apply-registry" -> suggestions.apply(Path.of(required(options,"proposal")), Path.of(required(options,"registry")), new HashSet<>(Arrays.asList(required(options,"accept").split(","))), Path.of(required(options,"output")));
             case "mcp" -> {
                 try (McpServer server = new McpServer(Path.of(required(options,"root")), options.get("allow-tools"))) { server.serve(System.in, System.out); }
@@ -73,6 +77,7 @@ public final class Main {
                                 [--channel chrome|msedge] [--connect WS | --cdp HTTP] [--headless true|false]
               review-locators --proposal FILE --output NEW_REVIEW.json
               measure-locators --reviews REVIEW.json[,REVIEW2.json]
+              apply-locator-policy --proposal FILE --registry FILE_OR_DIR --policy FILE --output NEW_REGISTRY.json
               apply-registry --proposal FILE --registry FILE_OR_DIR --accept ID[,ID2] --output NEW_REGISTRY.json
               mcp --root PROJECT_DIR [--allow-tools TOOL,TOOL]
             Legacy --url syntax is supported. Registry application always creates a separate snapshot.

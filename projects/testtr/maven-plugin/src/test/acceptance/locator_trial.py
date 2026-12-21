@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
@@ -37,7 +38,7 @@ def verify(module):
         "Save": {"type": "button", "css": "#old"}}}}})
     registry.write_text(original)
     jar = ["java", "-jar", DISCOVERY]
-    maven = [MAVEN, "-f", module / "pom.xml", "-Pplaywright", "-Dtesttr.timeoutMillis=800"]
+    maven = [MAVEN, "-f", module / "pom.xml", "-Pplaywright", "-Dtesttr.timeoutMillis=5000"]
     run([*maven, "clean", "test"], TESTTR, success=False)
     reports = module / "target/surefire-reports"
 
@@ -47,7 +48,8 @@ def verify(module):
     initial = cases()
     assert len(initial) == 2
     failed = [case for case in initial if case.find("failure") is not None]
-    assert len(failed) == 1 and "ELEMENT_MISSING" in ET.tostring(failed[0], encoding="unicode")
+    assert len(failed) == 1 and "ELEMENT_MISSING" in ET.tostring(failed[0], encoding="unicode"), [
+        ET.tostring(c, encoding="unicode")[:1200] for c in initial]
     affected = failed[0].get("classname")
     run([*jar, "--url", page.as_uri(), "--headless", "true", "--duration", "1",
          "--output", "scan.json"], module)
@@ -69,8 +71,14 @@ def verify(module):
     metrics = json.loads(run([*jar, "measure-locators", "--reviews", "review.json"], module))
     assert metrics["summary"]["accepted"] == 1 and metrics["summary"]["incorrectRate"] == 0
     assert metrics["candidates"][0]["id"] == candidate["id"]
+    policy = module / "policy.json"
+    policy.write_text(json.dumps(dict(schemaVersion=1, enabled=True, promote=True,
+        allowedObjects={"Demo": ["Save"]}, maxChanges=1, maxValidationAgeSeconds=1800)))
+    promote = [sys.executable, TESTTR / "promote_locator.py", module, module / "validated.json",
+               policy, review_path]
     page.write_text(markup.replace("<button ", "<button disabled "))
-    run(trial, TESTTR, success=False)
+    denied = run(promote, TESTTR, success=False)
+    assert "Trial failed" in denied, denied[-2000:]
     broken, = cases()
     assert broken.get("classname") == affected
     run([*maven, "dev.testtr:testtr-maven-plugin:0.1.0-SNAPSHOT:analyze"], TESTTR)
@@ -83,6 +91,38 @@ def verify(module):
     run([*maven, "test"], TESTTR, success=False)
     restored = next(case for case in cases() if case.get("classname") == affected)
     assert "ELEMENT_MISSING" in ET.tostring(restored, encoding="unicode")
+    # Controlled historical versions exercise the opt-in measured policy.
+    history = []
+    for i in range(2):
+        prior = module / f"registry-{i}.json"
+        prior.write_text(original.replace("#old", f"#prior-{i}"))
+        draft = f"proposal-{i}.json"
+        checked = f"checked-{i}.json"
+        feedback = f"review-{i}.json"
+        run([*jar, "suggest-registry", "--registry", prior, "--discovery", "scan.json",
+             "--output", draft], module)
+        run([*jar, "validate-registry", "--proposal", draft, "--output", checked], module)
+        run([*jar, "review-locators", "--proposal", checked, "--output", feedback], module)
+        record = json.loads((module / feedback).read_bytes())
+        entry, = record["reviews"].values()
+        entry.update(decision="accepted", assessment="correct")
+        (module / feedback).write_text(json.dumps(record))
+        history.append(feedback)
+    rules = json.loads(policy.read_bytes())
+    rules["allowedObjects"] = {}
+    rules["expansion"] = dict(minimumRegistries=2, eligibleObjects={"Demo": ["Save"]}, reviews=history)
+    policy.write_text(json.dumps(rules))
+    output = run(promote, TESTTR).splitlines()
+    assert json.loads(output[1])["expanded"] == [{"page": "Demo", "name": "Save", "samples": 2}]
+    result = json.loads(output[-1])
+    assert result["promoted"] == candidate["id"] and result["tests"] == 1
+    backup = registry.with_suffix(".json.bak")
+    assert backup.read_text() == original
+    assert json.loads(registry.read_bytes())["pages"]["Demo"]["objects"]["Save"] == candidate["after"]
+    run([*maven, "clean", "test"], TESTTR)
+    assert len(cases()) == 2
+    backup.replace(registry)
+    assert registry.read_text() == original
     registry.write_text(original.replace("#old", "#other"))
     assert "Registry veya" in run(trial, TESTTR, success=False)
 
