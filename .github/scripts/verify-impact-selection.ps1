@@ -80,3 +80,5 @@ $scenario = "$demo/src/test/testtr/A.testtr"
 [IO.File]::WriteAllText($scenario, [IO.File]::ReadAllText($scenario).Replace('Merhaba TestTR!', 'Yanlış mesaj'))
 Invoke-Selection -Name 'failure' -ExpectedCount 1 -ExpectedFailure $true
 Write-Host "Empty, targeted, imported-component, broad and failing selection verified; unrelated Java test excluded: $demo"
+# The last Maven run fails on purpose; do not let its exit code become the script's.
+exit 0

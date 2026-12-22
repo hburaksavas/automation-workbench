@@ -1,6 +1,10 @@
 name: TestTR verify
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main] # pull_request covers other branches; running both exceeds Maven Central rate limits.
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
