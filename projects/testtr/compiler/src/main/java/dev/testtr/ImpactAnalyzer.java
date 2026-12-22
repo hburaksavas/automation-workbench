@@ -1,6 +1,7 @@
 package dev.testtr;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -54,7 +55,7 @@ public final class ImpactAnalyzer {
                             if (page.matches()) pages.add(ScenarioSource.decode(new com.fasterxml.jackson.databind.ObjectMapper(), page.group(1), line));
                             for (String location : line.location().split(" → ")) {
                                 String path = location.replaceFirst(":\\d+$", "");
-                                dependencies.add(relative(root, file.toAbsolutePath().getParent().resolve(path).normalize()));
+                                dependencies.add(relative(root, file.toAbsolutePath().getParent().toRealPath().resolve(path).normalize()));
                             }
                         }
                         var selection = new Selection(ScenarioIdentity.className(relative, scenario.name()), relative,
@@ -149,7 +150,15 @@ public final class ImpactAnalyzer {
             throw new IllegalArgumentException("Depo köküne göre göreli yol gereklidir: " + value);
         return value.startsWith("./") ? value.substring(2) : value;
     }
-    private static String relative(Path root, Path path) {
-        return root.relativize(path.toAbsolutePath().normalize()).toString().replace('\\', '/');
+    private static String relative(Path root, Path path) throws IOException {
+        Path absolute = path.toAbsolutePath().normalize();
+        // Keep in-repository spelling to match Git; reconcile aliases such as 8.3 names only when it differs.
+        Path relative = absolute.startsWith(root) ? root.relativize(absolute) : real(root).relativize(real(absolute));
+        return relative.toString().replace('\\', '/');
+    }
+    private static Path real(Path path) throws IOException {
+        Path existing = path;
+        while (existing != null && !Files.exists(existing)) existing = existing.getParent();
+        return existing == null ? path : existing.toRealPath().resolve(existing.relativize(path)).normalize();
     }
 }

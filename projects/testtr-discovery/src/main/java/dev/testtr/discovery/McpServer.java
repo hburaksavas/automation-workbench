@@ -186,11 +186,12 @@ public final class McpServer implements AutoCloseable {
     }
     Path path(String value) throws Exception {
         Path candidate = root.resolve(value).toAbsolutePath().normalize();
-        if (!candidate.startsWith(root)) throw new IllegalArgumentException("Path is outside project root");
         Path existing = candidate;
-        while (!Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.getParent();
-        if (!existing.toRealPath().startsWith(root)) throw new IllegalArgumentException("Path resolves outside project root");
-        return candidate;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.getParent();
+        // Compare real paths so that 8.3 names and junctions of the root are not mistaken for outside paths.
+        Path resolved = existing == null ? candidate : existing.toRealPath().resolve(existing.relativize(candidate)).normalize();
+        if (!resolved.startsWith(root)) throw new IllegalArgumentException("Path is outside project root");
+        return candidate.startsWith(root) ? candidate : resolved;
     }
     private static ObjectNode error(JsonNode id, int code, String message) {
         ObjectNode response = JsonFiles.JSON.createObjectNode(); response.put("jsonrpc", "2.0"); response.set("id", id);

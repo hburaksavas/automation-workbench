@@ -50,7 +50,7 @@ $sources = Join-Path $demo 'src/test/testtr'
 New-Item -ItemType Directory -Force -Path $sources | Out-Null
 Copy-Item (Join-Path $manifests[0].DirectoryName 'draft-1.testtr') (Join-Path $sources 'hello.testtr')
 $resources = (Resolve-Path (Join-Path $demo 'src/test/resources')).Path
-$baseUrl = ([uri]($resources + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+$baseUrl = [uri]::new($resources + [IO.Path]::DirectorySeparatorChar, [UriKind]::Absolute).AbsoluteUri
 Invoke-Maven -MavenArgs @('--batch-mode', '-f', (Join-Path $demo 'pom.xml'), "-Dtesttr.baseUrl=$baseUrl", 'test') -Log (Join-Path $demo 'test.log')
 $reports = @(Get-ChildItem (Join-Path $demo 'target/surefire-reports/TEST-*.xml'))
 if ($reports.Count -ne 1) { throw 'Expected one generated JUnit test' }

@@ -119,4 +119,16 @@ class McpServerTest {
             assertEquals(-32602, call(server, "run_tests", args).at("/error/code").asInt());
         }
     }
+    @Test void rootAliasIsAcceptedButOutsideDirectoriesAreNot() throws Exception {
+        Path real = Files.createDirectory(root.resolve("real")), outside = Files.createDirectory(root.resolve("outside"));
+        Path alias = DirectoryAlias.create(root.resolve("alias"), real);
+        DirectoryAlias.create(real.resolve("escape"), outside);
+        {
+            var server = new ProjectService(alias);
+            assertEquals(real.toRealPath().resolve("new/report.json"), server.path(alias.resolve("new/report.json").toString()));
+            assertThrows(IllegalArgumentException.class, () -> server.path(alias.resolve("escape/new.json").toString()));
+            assertThrows(IllegalArgumentException.class, () -> server.path("escape/new.json"));
+            assertThrows(IllegalArgumentException.class, () -> server.path(outside.resolve("new.json").toString()));
+        }
+    }
 }

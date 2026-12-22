@@ -150,4 +150,24 @@ class ImpactAnalyzerTest {
         assertEquals(3, broad.selected().size());
         assertTrue(broad.fallbackReasons().stream().anyMatch(s -> s.contains("import")));
     }
+
+    @Test void differentSpellingsOfTheSameRepositoryKeepRelativeDependencies() throws Exception {
+        Path alias = DirectoryAlias.create(root.resolve("alias"), Files.createDirectory(root.resolve("real")));
+        Path tests = Files.createDirectory(alias.resolve("tests"));
+        Files.writeString(tests.resolve("ortak.testtr"), "Ortak adım: \"A aç\".\n\"A\" sayfası açılır.\nOrtak adım sonu.\n");
+        Files.writeString(tests.resolve("a.testtr"), "\"ortak.testtr\" dosyası kullanılır.\nSenaryo: \"Bir\".\n\"A aç\" ortak adımı uygulanır.\nSenaryo sonu.\n");
+        Path real = root.resolve("real").toRealPath();
+        // Git reports the real root while Maven may use the alias, so both combinations must agree.
+        for (Path repository : List.of(alias, real)) {
+            for (Path source : List.of(alias.resolve("tests"), real.resolve("tests"))) {
+                var report = new ImpactAnalyzer().analyze(repository, source, registry, alias.resolve("helpers.json"), null,
+                        null, List.of("tests/ortak.testtr"), List.of(alias.resolve("registry.json")));
+                assertEquals("selected", report.mode());
+                assertEquals(List.of("tests/a.testtr", "tests/ortak.testtr"), report.selected().get(0).dependencies());
+                var global = new ImpactAnalyzer().analyze(repository, source, registry, alias.resolve("helpers.json"), null,
+                        null, List.of("registry.json"), List.of(alias.resolve("registry.json")));
+                assertTrue(global.unknownFiles().isEmpty());
+            }
+        }
+    }
 }

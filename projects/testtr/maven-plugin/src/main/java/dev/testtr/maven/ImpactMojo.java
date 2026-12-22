@@ -44,8 +44,8 @@ public class ImpactMojo extends AbstractMojo {
 
     protected ImpactAnalyzer.Report analyzeAndWrite() throws MojoExecutionException {
         try {
-            Path module = project.getBasedir().toPath().toAbsolutePath().normalize();
-            Path repository = Path.of(git(module, "rev-parse", "--show-toplevel").strip()).toAbsolutePath().normalize();
+            Path module = project.getBasedir().toPath().toRealPath();
+            Path repository = Path.of(git(module, "rev-parse", "--show-toplevel").strip()).toRealPath();
             if (base == null || base.isBlank() || base.startsWith("-")) throw new IllegalArgumentException("Geçerli testtr.impactBase gereklidir.");
             String baseSha = git(repository, "rev-parse", "--verify", base + "^{commit}").strip();
             var changed = new ArrayList<String>();

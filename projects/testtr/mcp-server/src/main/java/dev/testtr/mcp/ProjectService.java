@@ -13,11 +13,12 @@ final class ProjectService {
     ProjectService(Path root) throws Exception { this.root = root.toRealPath(); }
     Path path(String value) throws Exception {
         Path candidate = root.resolve(value).normalize().toAbsolutePath();
-        if (!candidate.startsWith(root)) throw new IllegalArgumentException("Path is outside project root");
-        Path ancestor = candidate;
-        while (!Files.exists(ancestor, LinkOption.NOFOLLOW_LINKS)) ancestor = ancestor.getParent();
-        if (!ancestor.toRealPath().startsWith(root)) throw new IllegalArgumentException("Path resolves outside project root");
-        return candidate;
+        Path existing = candidate;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) existing = existing.getParent();
+        // Compare real paths so that 8.3 names and junctions of the root are not mistaken for outside paths.
+        Path resolved = existing == null ? candidate : existing.toRealPath().resolve(existing.relativize(candidate)).normalize();
+        if (!resolved.startsWith(root)) throw new IllegalArgumentException("Path is outside project root");
+        return candidate.startsWith(root) ? candidate : resolved;
     }
     ObjectNode analyze(JsonNode args) throws Exception {
         var analyzer = new FailureAnalyzer();

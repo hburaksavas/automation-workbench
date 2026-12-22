@@ -95,4 +95,15 @@ class McpServerTest {
             assertTrue(JsonFiles.read(temp.resolve("registry.json")).path("pages").isEmpty());
         }
     }
+    @Test void rootAliasIsAcceptedButOutsideDirectoriesAreNot() throws Exception {
+        Path real = Files.createDirectory(temp.resolve("real")), outside = Files.createDirectory(temp.resolve("outside"));
+        Path alias = DirectoryAlias.create(temp.resolve("alias"), real);
+        DirectoryAlias.create(real.resolve("escape"), outside);
+        try (McpServer server = new McpServer(alias,null)) {
+            assertEquals(real.toRealPath().resolve("new/report.json"), server.path(alias.resolve("new/report.json").toString()));
+            assertThrows(IllegalArgumentException.class, () -> server.path(alias.resolve("escape/new.json").toString()));
+            assertThrows(IllegalArgumentException.class, () -> server.path("escape/new.json"));
+            assertThrows(IllegalArgumentException.class, () -> server.path(outside.resolve("new.json").toString()));
+        }
+    }
 }
