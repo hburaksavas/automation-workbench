@@ -38,6 +38,28 @@ Gereksinim yeterli değilse, beklenen davranış belirsizse veya model çelişki
 
 Gerekçeyi, beklenen sonuçları ve mevcut testlerle farkı incele. Kabul ettiğin `.testtr` dosyasını `src/test/testtr/` içine anlamlı bir adla kopyalayıp projenin normal Maven `test` komutunu çalıştır. Taslakları saklamak istiyorsan `clean` öncesinde kopyala veya `-Dtesttr.draftDirectory=<ayrı-dizin>` kullan. Kaynak senaryo dizini ile taslak dizini çakışamaz.
 
+## Taslakları deneme
+
+`run_drafts.py`, bir taslak dizinindeki senaryoları modülün geçici bir kopyasında Maven ve tarayıcıyla çalıştırır. Kaynak senaryolar değişmez ve bu koşuma katılmaz. Python 3.10+, JDK 17+ ve Chrome gerekir. TestTR dizininde:
+
+```powershell
+python run_drafts.py example-tests example-tests/target/testtr-drafts/<kimlik> --maven-arg=-Pplaywright
+```
+
+Projenin normal koşumunda gereken Maven ayarlarını `--maven-arg` ile yineleyebilirsin. `--timeout` varsayılan olarak 600 saniyedir. Komut taslak dizinine `run-report.md` ve `run-report.json` yazar. Her taslak için gereksinim metni, sürüm, gerekçe, taslak ve şu sonuçlardan biri bulunur:
+
+| Sonuç | Anlamı |
+|---|---|
+| `passed` | Taslak çalışan arayüzde geçti. Kapsamın doğruluğu yine incelenmelidir. |
+| `ui-mismatch` | Gözlenen metin, durum veya adres beklenenden farklı. Neden uygulama, gereksinim veya taslak olabilir. |
+| `inconclusive` | Obje bulunamadı, işlem yapılamadı veya başka bir hata oluştu. Çelişki kanıtı sayılmaz. |
+| `not-run` | Derleme hatası, zaman aşımı veya eksik kanıt nedeniyle sonuç yok. |
+| `stale-registry` | Registry taslaktan sonra değişmiş. Taslağı yeniden üret. |
+
+Raporda durulan adım ve sır maskelemesi izin veriyorsa gözlenen değerler de yer alır; raporu paylaşmadan önce kontrol et. Tüm taslaklar geçerse çıkış kodu 0, geçmeyen varsa 1, girdiler geçersizse 2'dir. Gereksinim kataloğu veya taslak dosyası üretimden sonra değiştiyse koşum başlamaz.
+
+Komut taslağı kabul etmez ve kaynak testlere kopyalamaz. Yalnızca güvendiğin projelerde kullan: Maven, POM ve test kodunu çalıştırır; geçici kopya güvenlik izolasyonu değildir. Modül `pom.xml` ve `src` ile tek başına çalışabilmeli, senaryolar varsayılan `src/test/testtr` konumunda olmalıdır.
+
 ## Sınırlar ve çevrimdışı kontrol
 
 Varsayılan toplam model çağrısı sınırı 2'dir; `-Dtesttr.aiMaxAttempts=1` ile tek çağrı yapılabilir, üst sınır 3'tür. Geçersiz taslakta önceki yanıt ve derleyici tanısı modele geri verilir. Son deneme de geçersizse komut başarısız olur; inceleme dosyaları kalır ve çalıştırılabilir taslak yazılmaz. HTTP hataları ve tamamlanmayan/reddedilen API yanıtları otomatik yeniden denenmez.
@@ -55,4 +77,4 @@ API olmadan kayıtlı bir taslak JSON yanıtını `-Dtesttr.aiResponse=<dosya>` 
 }
 ```
 
-Depo kökünde PowerShell 7 ile `./.github/scripts/verify-ai-drafts.ps1`, bağımsız bir Maven projesinde kayıtlı bir yanıtı doğrular, kaynak izolasyonunu denetler ve yalnızca betikteki elle yazılmış kabul örneğini Chrome'da çalıştırır. Canlı API çağrısı yapmaz. CI aynı kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır.
+Depo kökünde PowerShell 7 ile `./.github/scripts/verify-ai-drafts.ps1`, bağımsız bir Maven projesinde kayıtlı bir yanıtı doğrular, kaynak izolasyonunu denetler ve yalnızca betikteki elle yazılmış kabul örneğini Chrome'da çalıştırır. Canlı API çağrısı yapmaz. CI aynı kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır. `maven-plugin/src/test/acceptance/draft_run.py` ise geçen, çelişen ve tamamlanamayan üç hazır taslağın raporunu gerçek tarayıcıyla sınar.
