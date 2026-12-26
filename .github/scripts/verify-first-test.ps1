@@ -38,7 +38,7 @@ if ($install -ne 0) { throw "Component install failed; see $demo/install.log" }
 Push-Location $demo
 try {
     $resources = (Resolve-Path './src/test/resources').Path
-    $baseUrl = ([uri]($resources + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+    $baseUrl = [uri]::new($resources + [IO.Path]::DirectorySeparatorChar, [UriKind]::Absolute).AbsoluteUri
     $arguments = @('--batch-mode', "-Dtesttr.baseUrl=$baseUrl", 'clean', 'test')
     $success = Invoke-Wrapper -MavenArgs $arguments -LogName 'passing.log'
     if ($success -ne 0) { throw "First test failed; see $demo/passing.log" }

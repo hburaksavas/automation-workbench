@@ -361,4 +361,14 @@ class ScenarioCompilerTest {
             assertTrue(java.contains("giris.testtr:2"));
         }
     }
+
+    @Test void locationsStayRelativeWhenTheDirectoryIsReachedThroughAnAlias() throws Exception {
+        Path alias = DirectoryAlias.create(directory.resolve("alias"), Files.createDirectory(directory.resolve("real")));
+        Path source = alias.resolve("hata.testtr");
+        Files.writeString(source, "Senaryo: \"Hata\".\nBilinmeyen adım.\nSenaryo sonu.\n");
+        Path registry = alias.resolve("registry.json");
+        Files.writeString(registry, "{}");
+        var error = assertThrows(IllegalArgumentException.class, () -> new ScenarioCompiler().parse(source, registry));
+        assertTrue(error.getMessage().startsWith("hata.testtr:2 "), error.getMessage());
+    }
 }

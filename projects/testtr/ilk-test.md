@@ -143,7 +143,7 @@ Senaryo sonu.
 
 ```powershell
 $resources = (Resolve-Path './src/test/resources').Path
-$baseUrl = ([uri]($resources + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+$baseUrl = [uri]::new($resources + [IO.Path]::DirectorySeparatorChar, [UriKind]::Absolute).AbsoluteUri
 & $wrapper "-Dtesttr.baseUrl=$baseUrl" clean test
 ```
 

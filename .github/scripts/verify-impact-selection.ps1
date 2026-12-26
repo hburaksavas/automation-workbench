@@ -43,7 +43,7 @@ function Invoke-Wrapper([string[]] $MavenArgs, [string] $Log) {
 $install = Invoke-Wrapper -MavenArgs @('--batch-mode', '-f', "$testtr/pom.xml", '-pl', 'maven-plugin,runner-support', '-am', 'install', '-DskipTests') -Log "$demo/logs/install.log"
 if ($install -ne 0) { throw 'Component install failed' }
 $resources = (Resolve-Path "$demo/src/test/resources").Path
-$baseUrl = ([uri]($resources + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+$baseUrl = [uri]::new($resources + [IO.Path]::DirectorySeparatorChar, [UriKind]::Absolute).AbsoluteUri
 function Invoke-Selection([string] $Name, [int] $ExpectedCount, [bool] $ExpectedFailure = $false) {
     $code = Invoke-Wrapper -MavenArgs @('--batch-mode', '-f', "$demo/pom.xml", "-Dtesttr.baseUrl=$baseUrl", 'clean', 'dev.testtr:testtr-maven-plugin:0.1.0-SNAPSHOT:select', 'test') -Log "$demo/logs/$Name.log"
     if (($code -ne 0) -ne $ExpectedFailure) { throw "Unexpected Maven outcome: $Name" }
@@ -80,3 +80,5 @@ $scenario = "$demo/src/test/testtr/A.testtr"
 [IO.File]::WriteAllText($scenario, [IO.File]::ReadAllText($scenario).Replace('Merhaba TestTR!', 'Yanlış mesaj'))
 Invoke-Selection -Name 'failure' -ExpectedCount 1 -ExpectedFailure $true
 Write-Host "Empty, targeted, imported-component, broad and failing selection verified; unrelated Java test excluded: $demo"
+# The last Maven run fails on purpose; do not let its exit code become the script's.
+exit 0

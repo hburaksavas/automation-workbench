@@ -1,6 +1,10 @@
 name: TestTR verify
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main] # pull_request covers other branches; running both exceeds Maven Central rate limits.
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -133,6 +137,15 @@ jobs:
       - name: Verify impacted scenario execution
         shell: pwsh
         run: ./.github/scripts/verify-impact-selection.ps1
+      - name: Upload acceptance logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: first-test-logs-${{ matrix.os }}
+          path: |
+            target/**/*.log
+            target/**/surefire-reports/*.txt
+          if-no-files-found: ignore
   verify:
     runs-on: ${{ matrix.os }}
     defaults:

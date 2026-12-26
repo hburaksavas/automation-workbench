@@ -38,7 +38,8 @@ final class ScenarioSource {
 
     static List<List<Line>> readAll(Path source) throws IOException {
         Path absolute = source.toAbsolutePath().normalize();
-        var reader = new ScenarioSource(absolute.getParent());
+        // load() resolves real paths; the root must use the same form (8.3 names, junctions, symlinks).
+        var reader = new ScenarioSource(absolute.getParent().toRealPath());
         List<Line> main = reader.load(absolute, false);
         List<List<Line>> result = new ArrayList<>();
         for (List<Line> scenario : lifecycle(main)) {
