@@ -54,7 +54,7 @@ jobs:
           java -cp target/testtr-discovery-0.1.0-SNAPSHOT.jar com.microsoft.playwright.CLI install --with-deps chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify event recovery and measured locator policies
-        run: python -B -m unittest test_orchestrate test_run_drafts
+        run: python -B -m unittest test_orchestrate test_run_drafts test_draft_trial
       - name: Verify AI draft execution and UI mismatch report
         run: python -B maven-plugin/src/test/acceptance/draft_run.py
       - name: Verify PR revision through the local workflow

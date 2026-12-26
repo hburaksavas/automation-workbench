@@ -21,7 +21,7 @@ class RunDraftsTest(unittest.TestCase):
         self.batch.mkdir()
         (self.module / "pom.xml").write_text("<project/>")
         (scenarios / "existing.testtr").write_text("existing")
-        catalog = json.dumps({"requirements": [{"id": "R-1", "version": "1", "text": "Merhaba görünür."}]}).encode()
+        catalog = json.dumps({"requirements": [{"id": "R-1", "version": "1", "status": "approved", "text": "Merhaba görünür."}]}).encode()
         (self.module / "src/test/requirements.json").write_bytes(catalog)
         self.manifest = {"requirementsSha256": drafts.flow.digest(catalog), "registrySha256": "registry", "review": [],
                          "drafts": [{"requirement": "R-1", "version": "1", "source": SOURCE, "rationale": "Kapsam"}]}
@@ -86,6 +86,15 @@ class RunDraftsTest(unittest.TestCase):
     def test_timeout(self):
         self.run_tests.side_effect = subprocess.TimeoutExpired("maven", 90)
         self.assertEqual(self.row()["outcome"], "not-run")
+
+    def test_questions_only(self):
+        self.manifest.update(drafts=[], review=[{"requirement": "R-1", "reason": "Belirsiz"}])
+        (self.batch / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
+        report = drafts.execute(self.module, self.batch, 90, [])
+        self.assertEqual((report["drafts"], report["timedOut"]), ([], False))
+        self.assertEqual(report["approvedRequirements"], ["R-1"])
+        self.assertIn("Belirsiz", drafts.markdown(report))
+        self.run_tests.assert_not_called()
 
     def test_changed_inputs_are_rejected_before_running(self):
         (self.batch / "draft-1.testtr").write_text("edited")

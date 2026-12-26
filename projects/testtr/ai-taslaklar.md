@@ -60,6 +60,8 @@ Raporda durulan adım ve sır maskelemesi izin veriyorsa gözlenen değerler de 
 
 Komut taslağı kabul etmez ve kaynak testlere kopyalamaz. Yalnızca güvendiğin projelerde kullan: Maven, POM ve test kodunu çalıştırır; geçici kopya güvenlik izolasyonu değildir. Modül `pom.xml` ve `src` ile tek başına çalışabilmeli, senaryolar varsayılan `src/test/testtr` konumunda olmalıdır.
 
+Gerçek gereksinimlerle kabul oranını ölçmek için [canlı deneme rehberini](canli-deneme/README.md) izle.
+
 ## Sınırlar ve çevrimdışı kontrol
 
 Varsayılan toplam model çağrısı sınırı 2'dir; `-Dtesttr.aiMaxAttempts=1` ile tek çağrı yapılabilir, üst sınır 3'tür. Geçersiz taslakta önceki yanıt ve derleyici tanısı modele geri verilir. Son deneme de geçersizse komut başarısız olur; inceleme dosyaları kalır ve çalıştırılabilir taslak yazılmaz. HTTP hataları ve tamamlanmayan/reddedilen API yanıtları otomatik yeniden denenmez.
