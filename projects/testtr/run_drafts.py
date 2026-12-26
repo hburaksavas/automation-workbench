@@ -23,8 +23,6 @@ def load(module, batch):
     catalog = (module / "src/test/requirements.json").read_bytes()
     if flow.digest(catalog) != manifest["requirementsSha256"]:
         raise ValueError("Requirements changed after these drafts were generated")
-    if not manifest["drafts"]:
-        raise ValueError("The batch contains no drafts to run")
     for number, draft in enumerate(manifest["drafts"], 1):
         if text(batch / f"draft-{number}.testtr") != draft["source"].replace("\r\n", "\n"):
             raise ValueError(f"draft-{number}.testtr differs from the validated draft")
@@ -74,8 +72,8 @@ def judge(name, draft, results, registry_hash):
     return row
 
 
-def execute(module, batch, timeout, options):
-    manifest, requirements = load(module, batch)
+def run(module, batch, count, timeout, options):
+    """Return the Maven exit code (None after a timeout) and the results by draft file name."""
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         shutil.copy(module / "pom.xml", work)
@@ -84,14 +82,21 @@ def execute(module, batch, timeout, options):
                         ignore=lambda path, names: names if Path(path) == scenarios else [])
         target = work / "src/test/testtr"
         target.mkdir(parents=True, exist_ok=True)
-        for number in range(1, len(manifest["drafts"]) + 1):
+        for number in range(1, count + 1):
             shutil.copy(batch / f"draft-{number}.testtr", target)
         try:
             exit_code = flow.run_tests(work, timeout, [*options, "-Dtest=Scenario_*Test"])
         except subprocess.TimeoutExpired:
-            exit_code = None
-        # A killed run may leave a partial XML file, so its results are not trusted.
-        found = {} if exit_code is None else observations(work)
+            # A killed run may leave a partial XML file, so its results are not trusted.
+            return None, {}
+        return exit_code, observations(work)
+
+
+def execute(module, batch, timeout, options):
+    manifest, requirements = load(module, batch)
+    count = len(manifest["drafts"])
+    # A batch may contain only questions about the requirements.
+    exit_code, found = run(module, batch, count, timeout, options) if count else (None, {})
     rows = []
     for number, draft in enumerate(manifest["drafts"], 1):
         name = f"draft-{number}.testtr"
@@ -99,7 +104,8 @@ def execute(module, batch, timeout, options):
                      "requirementText": requirements[draft["requirement"]]["text"],
                      "rationale": draft["rationale"], "source": draft["source"],
                      **judge(name, draft, found.get(name, []), manifest["registrySha256"])})
-    return {"schemaVersion": 1, "status": "review", "mavenExitCode": exit_code, "timedOut": exit_code is None,
+    return {"schemaVersion": 1, "status": "review", "mavenExitCode": exit_code, "timedOut": bool(count) and exit_code is None,
+            "approvedRequirements": sorted(k for k, r in requirements.items() if r["status"] == "approved"),
             "requirementsSha256": manifest["requirementsSha256"], "registrySha256": manifest["registrySha256"],
             "drafts": rows, "review": manifest["review"]}
 

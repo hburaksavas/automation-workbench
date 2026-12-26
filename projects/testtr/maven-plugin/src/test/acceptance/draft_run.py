@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 TESTTR = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(TESTTR))
+import draft_trial
 from orchestrate import WRAPPER
 
 MODULE = TESTTR / "example-tests"
@@ -47,5 +48,8 @@ with TemporaryDirectory() as directory:
     assert mismatch["line"] == 5 and "Güle güle" in mismatch["step"], mismatch
     assert "Hoş geldiniz" in mismatch["observation"] and "Hoş geldiniz" in mismatch["requirementText"], mismatch
     assert "Güle güle" in (batch / "run-report.md").read_text(encoding="utf-8")
+    draft_trial.start(batch)
+    trial = draft_trial.measure(batch.parent)
+    assert (trial["origin"], trial["complete"], trial["pending"]) == ("response_file", False, 3), trial
     assert sources() == before, "Draft run changed module sources"
 print("Draft execution, UI mismatch report and source isolation verified")

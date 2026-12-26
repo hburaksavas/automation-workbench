@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "id": "REQ-<ALAN>-001",
+      "version": "1",
+      "status": "draft",
+      "text": "<Sayfa> sayfasında <ön koşul> iken <kullanıcı işlemi> yapıldığında <tam metin veya durum> görünür."
+    },
+    {
+      "id": "REQ-<ALAN>-002",
+      "version": "1",
+      "status": "draft",
+      "text": "<Sayfa> sayfasında <alan> <geçersiz değer> iken <kullanıcı işlemi> yapıldığında <tam hata metni> görünür ve <değişmemesi gereken durum> korunur."
+    },
+    {
+      "id": "REQ-<ALAN>-003",
+      "version": "1",
+      "status": "draft",
+      "text": "<Sayfa> sayfasındaki <alan> en az <alt sınır>, en çok <üst sınır> karakter kabul eder. Sınır dışında <tam hata metni> görünür."
+    }
+  ]
+}
