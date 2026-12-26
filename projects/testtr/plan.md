@@ -12,7 +12,7 @@
 
 **Bağımlılık yönü.** Maven eklentisi derleyiciyi kullanır. Üretilen Java testleri koşum desteğine, JUnit 5'e ve seçilen framework'e bağlanır. Derleyicinin bir tarayıcıya veya test projesine erişmesi gerekmez.
 
-**Çıkış ölçütü.** Windows'ta `mvnw.cmd clean verify`, Unix ortamında `./mvnw clean verify` JDK 17 ile çalışır. Örnek test modülü Maven eklentisini POM üzerinden kullanır. Windows doğrulaması tamamlandı. Ubuntu koşumu, GitHub Actions matrisi bir depoda çalıştırıldığında doğrulanacak.
+**Çıkış ölçütü.** Windows'ta `mvnw.cmd clean verify`, Unix ortamında `./mvnw clean verify` JDK 17 ile çalışır. Örnek test modülü Maven eklentisini POM üzerinden kullanır. Windows doğrulaması tamamlandı. Ubuntu ve Windows koşumları [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) üç profilde de geçti.
 
 - [x] Java 17 ve Maven Wrapper ile Windows ve CI üzerinde kullanılabilen bir proje kur. Derleme hedefini Java 17 olarak sabitle.
 - [x] Java 17 ile uyumlu JUnit 5, Selenide, Playwright Java ve Selenium WebDriver sürümlerini seç ve sabitle. İlk tarayıcı hedefi Chrome olsun.
@@ -149,13 +149,13 @@ Onaylı bir gereksinim veya kod değişikliği geldiğinde sistem etkiyi belirle
 - [ ] CI'da Maven test akışını çalıştır. Test ortamı, kullanıcı ve veri hazırlığını kayıtlı yardımcı işlemlere bağla. Her koşuma ayrı veri kapsamı ver ve temizlik sonucunu kaydet.
 - [x] Başarısız adımın Türkçe konumunu ve uygun tarayıcı kanıtını sakla. Sırları ve hassas test verisini raporlarda maskele.
 
-Windows'ta CI için kullanılan Maven komutları ve XML dışa aktarımı üç profilde yerel olarak doğrulandı. GitHub Actions üzerinde Ubuntu koşumu ve çıktı yüklemesi doğrulama bekliyor.
+Windows'ta CI için kullanılan Maven komutları ve XML dışa aktarımı üç profilde yerel olarak doğrulandı. Ubuntu ve Windows koşumları ile XML çıktılarının yüklenmesi [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) doğrulandı.
 
 **Kabul ölçütü.** Aynı sürümlerle koşum tekrarlanabilir. Bir rapordan ilgili senaryoya, gereksinime ve kullanılan girdilere ulaşılabilir.
 
 ## Faz 4 — AI ile gereksinimden senaryo üretimi
 
-İlk altyapı adımı uygulandı: isteğe bağlı `requirements.json` kataloğu kimlik, sürüm, onay durumu ve gereksinim metnini alır. Maven bilinmeyen veya onaylanmamış senaryo bağlantılarını kaynak satırında reddeder; onaylı bağlantının sürümünü ve katalog özetini JUnit kaydına taşır. Ayrıntılar `gereksinimler.md` içindedir. AI öneri akışının güncel durumu aşağıdadır. Ubuntu doğrulaması sonraya bırakıldı.
+İlk altyapı adımı uygulandı: isteğe bağlı `requirements.json` kataloğu kimlik, sürüm, onay durumu ve gereksinim metnini alır. Maven bilinmeyen veya onaylanmamış senaryo bağlantılarını kaynak satırında reddeder; onaylı bağlantının sürümünü ve katalog özetini JUnit kaydına taşır. Ayrıntılar `gereksinimler.md` içindedir. AI öneri akışının güncel durumu aşağıdadır. Katalog testleri [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) Ubuntu'da da geçti.
 
 `testtr:draft` ile ilk AI öneri akışı eklendi: Responses API'ye onaylı gereksinimler, Registry ve mevcut senaryolar verilir; yapılandırılmış taslaklar mevcut derleyicide doğrulanır, sınırlı düzeltme denemesi yapılır ve belirsizlikler inceleme listesine ayrılır. Taslaklar ayrı dizinde kalır; normal test kaynaklarına otomatik alınmaz. Çevrimdışı kabul akışı bağımsız tüketici projede örnek taslağı tarayıcıda çalıştırır. Canlı model çağrısı ve gerçek gereksinimlerle kapsam kalitesi henüz doğrulanmadığından Faz 4 kabulü tamamlanmış sayılmaz. Ayrıntılar `ai-taslaklar.md` içindedir.
 
@@ -204,7 +204,7 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
 - [x] Discovery MCP için ilk taşıma olarak stdio desteğini ve istemci kurulum örneklerini ekle. Proje kökü, çıktı yolları ve çalıştırılabilir işlemleri yapılandır; değer kaydetmeme kuralını koru ve protokol çıktısını uygulama loglarından ayır.
 - [x] VS Code eklentisini MCP istemcisi olarak bağla; keşif, öneri inceleme ve test sonuçlarını ilgili kaynaklarla ilişkilendir. CLI ve MCP'nin aynı girdide eşdeğer sonuç verdiğini, hata/iptal davranışını ve iki server'ın bağımsız çalıştığını doğrula.
 
-TestTR MCP ilk sürümü `mcp-server/` Maven modülündedir. Yedi stdio aracı; mevcut derleyiciyle dosya yazmadan doğrulama/Java önizlemesi, mevcut Maven hedefleriyle etki analizi ve normal veya etki bazlı seçmeli test koşumu, iş durumu/iptal ve değişmez sonuç okuma sunar. Maven kurulumu server başlangıcında seçilir. Aynı server'da tek Maven işi, 1–3600 saniye zaman aşımı ve sahip olunan alt süreçlerin temizliği uygulanır. JUnit özetleri yeni/değişen raporlardan alınır; ham loglar MCP'ye taşınmaz. Üç framework için derleyici eşdeğerliği ve gerçek Maven süreçleriyle başarı/hata/boş seçim/iptal/zaman aşımı/kapanış kabul testleri Windows'ta geçti. Windows/Ubuntu CI işi eklendi; Ubuntu doğrulaması bekliyor. Kurulum, girdi yolları ve ilk sürüm sınırları `mcp-server/README.md` içindedir.
+TestTR MCP ilk sürümü `mcp-server/` Maven modülündedir. Yedi stdio aracı; mevcut derleyiciyle dosya yazmadan doğrulama/Java önizlemesi, mevcut Maven hedefleriyle etki analizi ve normal veya etki bazlı seçmeli test koşumu, iş durumu/iptal ve değişmez sonuç okuma sunar. Maven kurulumu server başlangıcında seçilir. Aynı server'da tek Maven işi, 1–3600 saniye zaman aşımı ve sahip olunan alt süreçlerin temizliği uygulanır. JUnit özetleri yeni/değişen raporlardan alınır; ham loglar MCP'ye taşınmaz. Üç framework için derleyici eşdeğerliği ve gerçek Maven süreçleriyle başarı/hata/boş seçim/iptal/zaman aşımı/kapanış kabul testleri Windows'ta geçti. Aynı kabul testleri [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) Ubuntu ve Windows'ta geçti. Kurulum, girdi yolları ve ilk sürüm sınırları `mcp-server/README.md` içindedir.
 
 VS Code istemcisi `../testtr-vscode/` içinde eklendi. İki ayrı stdio bağlantısı, MCP doğrulama/Java önizlemesi, etki bazlı koşum, sonuçtan kaynak senaryoya dönüş, Discovery keşfi, Registry önerisi/yerel diff incelemesi, iki context'te doğrulama ve açık aday seçimiyle ayrı snapshot oluşturma komutları bulunur. Aynı workspace'teki Maven/MCP komutları çakıştırılmaz; iptal sonrasında terminal durum beklenir. 12 protokol/komut testi ve iki gerçek server'la keşif → doğrulanmış snapshot → TestTR önizleme/etki/Maven sonucu/bağımsız iptal kabul testi Windows'ta geçti. CI iki işletim sistemi için genişletildi; VSIX paketi oluşturuldu. Gerçek VS Code Extension Host başlatma denemesi otomatik onay denetimince engellendi; canlı arayüz kontrolü henüz yapılmadı. Ayarlar ve sınırlar eklenti README'sindedir.
 
@@ -218,7 +218,7 @@ VS Code istemcisi `../testtr-vscode/` içinde eklendi. İki ayrı stdio bağlant
 
 İlk hata analizi sürümü, tipli ve değer içermeyen runtime tanı kodlarını JUnit sonuçlarına taşır. Sır maskelenirken kod korunur; serbest hata metni neden olarak yorumlanmaz. Ortak analiz çekirdeği `testtr:analyze`, MCP `analyze_results`/`read_results` ve VS Code hata analizi komutunda kullanılır. Bulunamayan obje, genel timeout ve eski kodsuz raporlar belirsiz kalır. Kararsızlık yalnızca aynı testcase içindeki açık başarısız-deneme/başarı kaydıyla gözlenir; farklı koşumlar birleştirilmez. Birincil hata ve test sonucu korunur; tüm sonuçlarda kök neden doğrulanmamıştır ve otomatik bakım kapalıdır. Ayrıntılar `hata-analizi.md` içindedir.
 
-Windows doğrulaması: Playwright ve MCP kabul profiliyle tam `clean verify` 91 testle geçti; Selenium ve Selenide örnek test koşumları da başarılı. VS Code tarafında 13 protokol/komut testi ve gerçek server'larla, sırlı koşumdaki tipli hatanın JUnit → MCP → istemci analizine taşınmasını da içeren kabul testi geçti (toplam 14). Maven `analyze` hedefi gerçek örnek raporlarında doğrulandı. Ubuntu CI sonucu ve önceki canlı Extension Host kontrolü henüz doğrulanmadı.
+Windows doğrulaması: Playwright ve MCP kabul profiliyle tam `clean verify` 91 testle geçti; Selenium ve Selenide örnek test koşumları da başarılı. VS Code tarafında 13 protokol/komut testi ve gerçek server'larla, sırlı koşumdaki tipli hatanın JUnit → MCP → istemci analizine taşınmasını da içeren kabul testi geçti (toplam 14). Maven `analyze` hedefi gerçek örnek raporlarında doğrulandı. VS Code tarafındaki 14 test [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) Ubuntu'da da geçti. Canlı Extension Host kontrolü henüz yapılmadı.
 
 Yeniden deneme kanıtları `retryFailures` alanıyla ayrı sunulur. Her kaydın tipli
 hata analizi ve rapor genelinde `retryFailureCount` bulunur; nihai test sonucu ve
@@ -289,7 +289,9 @@ ikinci denemede sekiz testi geçti. Aynı olayın yeniden teslimi veya
 iki kontrollü geçmiş Registry sürümüyle izin kapsamı tek deneme için
 genişletildi. Etkilenen test, güncelleme sonrası tam koşum ve geri alma
 doğrulandı. Proje politikası ve güncel inceleme zorunlu kalır. PR tetikleyicisi
-CI yapılandırmasına eklendi. Canlı GitHub Actions koşumu doğrulanmadı.
+CI yapılandırmasına eklendi. PR adımı
+[23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531)
+Ubuntu ve Windows'ta geçti.
 
 ## Faz 8 — Mevcut Maven projelerine mevcut testleri koruyarak entegrasyon
 
