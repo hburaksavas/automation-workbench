@@ -34,8 +34,8 @@ def git(module, *args):
     return subprocess.check_output(["git", *args], cwd=module)
 
 
-def run_tests(module, timeout):
-    command = [*WRAPPER, "-B", "-f", module / "pom.xml", "-Pplaywright", "clean", "test"]
+def run_tests(module, timeout, options=("-Pplaywright",)):
+    command = [*WRAPPER, "-B", "-f", module / "pom.xml", *options, "clean", "test"]
     with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.DEVNULL,
                           stderr=subprocess.STDOUT, start_new_session=os.name != "nt") as process:
         try:
