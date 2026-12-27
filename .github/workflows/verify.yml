@@ -60,6 +60,8 @@ jobs:
         run: python -B -m unittest test_orchestrate test_run_drafts test_draft_trial
       - name: Verify AI draft execution and UI mismatch report
         run: python -B maven-plugin/src/test/acceptance/draft_run.py
+      - name: Verify Registry candidates from React source
+        run: python -B maven-plugin/src/test/acceptance/react_registry.py
       - name: Verify PR revision through the local workflow
         if: github.event_name == 'pull_request'
         shell: pwsh

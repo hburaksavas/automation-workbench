@@ -79,6 +79,34 @@ Route dosyası değişirse temel revizyondaki haliyle karşılaştırılır. Yal
 
 Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz.
 
+## React kaynağından Registry adayı
+
+`testtr:react-registry`, yukarıdaki `imports` ve `routes`/`pages` ayarlarını kullanarak her Registry sayfasının React bileşenlerini bulur ve içlerindeki form kontrolleri, düğmeler ve bağlantılar için aday çıkarır. Uygulama çalıştırılmaz, Registry değiştirilmez. Modülün dizininde:
+
+```powershell
+mvn dev.testtr:testtr-maven-plugin:0.1.0-SNAPSHOT:react-registry "-Dtesttr.baseUrl=https://uygulama.example/"
+```
+
+`testtr.baseUrl` yalnızca Registry'de göreli sayfa adresi varsa gereklidir. Çıktı `target/testtr-react-registry.json` dosyasıdır; yolu `testtr.reactReport` ile değiştirilebilir. `objects` listesi [Discovery](../testtr-discovery/README.md#registry-önerisi-keşiften-kullanılabilir-kayda) raporuyla aynı biçimdedir. Aynı temel adresle diff üretip adayları çalışan uygulamada doğrula:
+
+```powershell
+java -jar testtr-discovery-0.1.0-SNAPSHOT.jar suggest-registry --discovery target/testtr-react-registry.json --registry src/test/registry --base-url https://uygulama.example/ --output target/registry-proposal.json
+java -jar testtr-discovery-0.1.0-SNAPSHOT.jar validate-registry --proposal target/registry-proposal.json --output target/registry-validated.json
+```
+
+Kabul ettiklerini `apply-registry` ile ayrı bir snapshot'a aktar. Kaynakta görülmek tarayıcı kanıtı değildir; doğrulanmamış aday uygulanamaz. Yalnızca bir etkileşimden sonra görünen objeler için `validate-registry` komutuna `--flow` ver.
+
+Adlar ve CSS, Discovery'nin sırasıyla ve yalnızca sabit değerlerden üretilir. Bilinemeyen bir değer varsa tahmin yürütülmez:
+
+| Alan | İçerik |
+|---|---|
+| `skipped` | Çeviri fonksiyonu gibi sabit olmayan ad, `{...props}`, sabit locator özelliği bulunmayan öğe veya HTML'i bilinmeyen özel bileşen (`<Button>`); dosya, satır ve gerekçesiyle |
+| `pagesWithoutSource` | Kaynağında öğe bulunamayan Registry sayfaları |
+| `routesWithoutPage` | Registry'de sayfası olmayan route'lar. Aday için önce sayfayı adresi ve boş `objects` nesnesiyle Registry'ye ekle |
+| `uncertainties` | Çözülemeyen import, route veya JSX bölümleri |
+
+`matches`, locator'ın sayfa kaynağındaki tekrar sayısıdır. Döngüyle çoğaltılan öğelerin tekil olmadığı tarayıcı doğrulamasında ortaya çıkar. Material UI gibi hazır bileşenlerin ürettiği objeler için canlı Discovery keşfini kullan.
+
 ## Maven komutu
 
 Depo kökünde, JDK 17 ile bileşenleri kurup örnek modülü analiz et:

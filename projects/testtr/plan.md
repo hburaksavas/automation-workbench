@@ -174,16 +174,19 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
 İsteğe bağlı statik import grafiği eklendi: yapılandırılan kaynak köklerinde sayfaya eşlenen dosyalardan yerel import/re-export zincirleri izlenir. JavaScript ve TypeScript, dizin index dosyaları, açık alias eşlemeleri ve sabit metinli dinamik importlar desteklenir. Bileşen değişiklikleri gerekçeli dosya zinciriyle sayfa testlerine bağlanır. Çözülemeyen/dinamik bağlantılar geniş seçime neden olur. React Router tanımları isteğe bağlı olarak okunur: Registry adresleri route bileşenlerine bağlanır, route dosyası temel revizyonla karşılaştırılır ve senaryosu olmayan etkilenmiş route'lar `coverageGaps` listesine yazılır. Tam AST/bundler çözümlemesi ve dosya tabanlı route'lar henüz desteklenmiyor; kapsam boşluğu Faz 4'ü kendiliğinden tetiklemez. Canlı DOM üzerinden Registry önerisi Discovery projesinde bulunur; React kaynaklarından Registry çıkarma bekliyor.
 
 - [ ] React diff'i ile route, bileşen, Registry ve mevcut testler arasındaki bağlantıları çıkar. Önce ilgili testleri çalıştır, kapsam boşluğu varsa Faz 4'ü tetikle. Etki belirsizse daha geniş test kümesine dön.
-- [ ] React kaynağından ve canlı UI'dan Registry adayları çıkar. Locator'ı hedef sayfa ve kapsamda tarayıcıyla doğrula. İlk aşamada değişikliği diff olarak sun.
+- [x] React kaynağından ve canlı UI'dan Registry adayları çıkar. Locator'ı hedef sayfa ve kapsamda tarayıcıyla doğrula. İlk aşamada değişikliği diff olarak sun.
 
   Canlı DOM keşfinin ilk bağımsız sürümü `../testtr-discovery/` projesinde eklendi:
   otomatik başlangıç/değişiklik taraması, kullanıcı etkileşim kaydı, frame/sayfa
   kapsamlı JSON raporu ve CLI akış çalıştırma bulunuyor. Registry önerisi/diff'i,
   iki bağımsız tarayıcı context'inde locator doğrulaması, seçilen adayları ayrı
-  Registry snapshot'ına aktarma ve stdio MCP server eklendi. React kaynak analizi,
-  iframe Registry desteği ve otomatik orkestrasyon bekliyor. MCP ve VS Code
-  komut entegrasyonu aşağıdaki bölümde tamamlanmıştır; üst madde kaynak analizi
-  ve otomatik orkestrasyon eksikleri nedeniyle açık kalıyor.
+  Registry snapshot'ına aktarma ve stdio MCP server eklendi. MCP ve VS Code
+  komut entegrasyonu aşağıdaki bölümde tamamlanmıştır. `testtr:react-registry`
+  aynı öneri ve doğrulama akışına React kaynağından aday sağlar. 27 Aralık 2026'da
+  Windows'ta küçük bir React Router uygulamasında doğrulandı: sekiz adaydan altısı
+  iki tarayıcı context'inde geçti, tekrarlanan ve gizli iki düğme elendi. Özel
+  bileşenlerin HTML'i kaynaktan bilinmez. Iframe Registry desteği, kaynak taraması
+  için MCP/VS Code komutu ve otomatik orkestrasyon bekliyor.
 - [x] Test veri ihtiyacını senaryo önkoşullarından çıkar. Kayıtlı veri hazırlama işlemlerini seç, çalıştır ve temizlik kanıtını sakla.
 
   Senaryodaki `"..." verisi gereklidir` adımı, `helpers.json` içinde bu veriyi
