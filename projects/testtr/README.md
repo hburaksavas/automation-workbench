@@ -129,7 +129,38 @@ Metot `public static` olmalıdır. İlk parametre `ScenarioContext`, ikinci para
 Yardımcı işlem çağrısı sonu.
 ```
 
-`veri.testtr` örneği veriyi yardımcı işlemle üretir, alan üzerinden geri okur ve koşum kimliğiyle temizler. `sir.testtr` ortamdan alınan parolayı ortak adıma aktarır.
+### Gereken test verisi
+
+Senaryo, hangi işlemin çalışacağını yazmadan ihtiyacını belirtebilir:
+
+```text
+"Bireysel müşteri" verisi gereklidir ve "Müşteri numarası" değişkenine alınır.
+```
+
+Değer gerekmiyorsa `"Bireysel müşteri" verisi gereklidir.` yeterlidir. `helpers.json` kaydı, sağladığı verileri sabit girdileriyle ve temizlik işlemiyle bildirir:
+
+```json
+{
+  "Test müşterisi oluştur": {
+    "method": "dev.testtr.FixtureHelpers.createCustomer",
+    "inputs": {"Müşteri türü": "text"},
+    "result": "text",
+    "provides": {"Bireysel müşteri": {"Müşteri türü": "Bireysel"}},
+    "cleanup": "Koşum verisini temizle"
+  },
+  "Koşum verisini temizle": {
+    "method": "dev.testtr.FixtureHelpers.cleanup",
+    "inputs": {},
+    "result": "void"
+  }
+}
+```
+
+Derleyici veriyi sağlayan kaydı seçer. Kayıt yoksa veya birden fazlaysa Türkçe satırda hata verir; tahmin yürütmez. Temizlik işlemi zorunludur, girdi almaz ve veriyi `runId` ile bulur. Hazırlık başlamadan kaydedildiği için yarıda kalan hazırlıktan sonra da denenir. Bu yüzden eksik veriye ve tekrar çağrılmaya dayanıklı olmalıdır. Temizlikler, senaryonun kendi temizlik bloğundan sonra ters sırayla çalışır.
+
+Her ihtiyaç için JUnit raporuna `TESTTR_DATA ` önekli bir kayıt yazılır. `preparation` ve `cleanup` alanları `passed` veya `failed` olur; veri değeri yazılmaz. Test süreci zorla sonlandırılırsa temizlik çalışmaz ve kayıt oluşmaz. AI taslakları bu adımı henüz kullanamaz.
+
+`veri-ihtiyaci.testtr` bu kullanımı gösterir. `veri.testtr` örneği veriyi yardımcı işlemle üretir, alan üzerinden geri okur ve koşum kimliğiyle temizler. `sir.testtr` ortamdan alınan parolayı ortak adıma aktarır.
 
 ## Doğrulama
 

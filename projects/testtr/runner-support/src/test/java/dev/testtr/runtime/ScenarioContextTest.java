@@ -18,6 +18,34 @@ class ScenarioContextTest {
         assertFalse(output.toString().contains("private-password"));
     }
 
+    @Test void dataCleanupRunsInReverseAndKeepsEveryFailureWithoutValues() throws Exception {
+        var context = new ScenarioContext();
+        var order = new java.util.ArrayList<String>();
+        context.requireData("\"first\"", "veri.testtr:2", () -> order.add("first"));
+        context.dataReady();
+        context.requireData("\"broken\"", "veri.testtr:3", () -> { order.add("broken"); throw new IllegalStateException("private-value"); });
+        context.dataReady();
+        context.requireData("\"partial\"", "veri.testtr:4", () -> order.add("partial"));
+        context.markSensitive();
+        var earlier = new AssertionError("scenario cleanup");
+        var original = System.out;
+        var output = new java.io.ByteArrayOutputStream();
+        AssertionError thrown;
+        System.setOut(new java.io.PrintStream(output, true, "UTF-8"));
+        try { thrown = assertThrows(AssertionError.class, () -> context.cleanupData(earlier)); }
+        finally { System.setOut(original); }
+        assertSame(earlier, thrown);
+        assertEquals(java.util.List.of("partial", "broken", "first"), order);
+        assertTrue(thrown.getSuppressed()[0].getMessage().startsWith("veri.testtr:3"));
+        assertNull(thrown.getSuppressed()[0].getCause());
+        var evidence = output.toString("UTF-8").lines().toList();
+        assertTrue(evidence.get(0).endsWith("\"data\":\"partial\",\"preparation\":\"failed\",\"cleanup\":\"passed\"}"));
+        assertTrue(evidence.get(1).endsWith("\"data\":\"broken\",\"preparation\":\"passed\",\"cleanup\":\"failed\"}"));
+        assertFalse(output.toString("UTF-8").contains("private-value"));
+        context.cleanupData(null);
+        assertEquals(3, order.size());
+    }
+
     @Test void missingRuntimeDataIsTypedButGenericFailuresStayUnknown() {
         var context = new ScenarioContext(key -> null, key -> null);
         var missing = assertThrows(MissingTestValueException.class, () -> context.setting("missing", "value"));

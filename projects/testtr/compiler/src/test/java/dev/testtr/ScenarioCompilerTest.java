@@ -160,6 +160,58 @@ class ScenarioCompilerTest {
                 () -> compiler.parse(source, registry)).getMessage().contains("girdisi veya türü"));
     }
 
+    @Test void dataNeedSelectsItsOnlyProviderAndCleanup() throws Exception {
+        Path source = directory.resolve("need.testtr");
+        Path registry = directory.resolve("registry.json");
+        Path helpers = directory.resolve("helpers.json");
+        Files.writeString(registry, "{}");
+        String valid = """
+                {"Oluştur":{"method":"example.Helpers.create","inputs":{"Tür":"text"},"result":"text",
+                  "provides":{"Müşteri":{"Tür":"Bireysel"}},"cleanup":"Temizle"},
+                 "Temizle":{"method":"example.Helpers.clean","inputs":{},"result":"void"}}
+                """;
+        String need = "  \"Müşteri\" verisi gereklidir ve \"Numara\" değişkenine alınır.\n";
+        String text = "Senaryo: \"Veri\".\n" + need + "Senaryo sonu.\n";
+        Files.writeString(helpers, valid);
+        Files.writeString(source, text);
+        var compiler = new ScenarioCompiler();
+        var scenario = compiler.parse(source, registry);
+        assertEquals("Numara", scenario.steps().get(0).helper().result());
+        for (var target : ScenarioCompiler.Target.values()) {
+            String java = compiler.generate(scenario, "need.testtr", "NeedTest", target);
+            int cleanup = java.indexOf("() -> example.Helpers.clean(");
+            assertTrue(cleanup > 0 && cleanup < java.indexOf("example.Helpers.create("), "Cleanup must be registered first");
+            assertTrue(java.contains("context.cleanupData(cleanupError);"));
+            assertTrue(java.contains("M\\\\u00fc\\\\u015fteri"));
+        }
+        // Common steps may state needs; their variables stay local to the call.
+        Files.writeString(source, "Ortak adım: \"Hazırla\".\n" + need + "Ortak adım sonu.\nSenaryo: \"Ortak\".\n"
+                + "  \"Hazırla\" ortak adımı uygulanır.\nSenaryo sonu.\n");
+        assertTrue(compiler.parse(source, registry).steps().stream().anyMatch(step -> step.operation().equals("data")));
+
+        Files.writeString(source, text.replace(need, need + "  \"Müşteri\" verisi gereklidir.\n"));
+        assertNeedError(source, registry, "Tekrarlı veri ihtiyacı");
+        Files.writeString(source, text + "Her senaryodan sonra:\n" + need + "Temizlik sonu.\n");
+        assertNeedError(source, registry, "temizlik bloğunda");
+        Files.writeString(source, text);
+        for (var invalid : java.util.Map.of(
+                valid.replace("\"Müşteri\":{", "\"Sipariş\":{"), "kaydı yok",
+                valid.replace("\"result\":\"void\"}", "\"result\":\"void\",\"provides\":{\"Müşteri\":{}}}"), "birden fazla",
+                valid.replace(",\"cleanup\":\"Temizle\"", ""), "temizlik işlemi",
+                valid.replace("{\"Tür\":\"Bireysel\"}", "{}"), "girdileri eksik",
+                valid.replace("\"Tür\":\"text\"", "\"Tür\":\"secret\""), "metin olmalıdır",
+                valid.replace("\"result\":\"text\"", "\"result\":\"void\""), "sonuç döndürmüyor").entrySet()) {
+            assertNotEquals(valid, invalid.getKey());
+            Files.writeString(helpers, invalid.getKey());
+            assertNeedError(source, registry, invalid.getValue());
+        }
+    }
+
+    private static void assertNeedError(Path source, Path registry, String message) {
+        String actual = assertThrows(IllegalArgumentException.class, () -> new ScenarioCompiler().parse(source, registry)).getMessage();
+        assertTrue(actual.startsWith("need.testtr:") && actual.contains(message), actual);
+    }
+
     @Test void commonStepLocalVariablesDoNotCollideAcrossCalls() throws Exception {
         Path source = directory.resolve("locals.testtr");
         Path registry = directory.resolve("registry.json");

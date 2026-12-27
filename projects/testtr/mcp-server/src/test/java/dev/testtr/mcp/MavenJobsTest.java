@@ -92,7 +92,8 @@ class MavenJobsTest {
         try (var jobs = jobs()) {
             String id = jobs.start("run_tests", args()).path("jobId").asText();
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(60);
-            while (!Files.exists(root.resolve("started")) && System.nanoTime() < deadline) Thread.sleep(50);
+            // The file exists briefly before its content is written.
+            while ((!Files.exists(root.resolve("started")) || Files.size(root.resolve("started")) == 0) && System.nanoTime() < deadline) Thread.sleep(50);
             assertTrue(Files.exists(root.resolve("started")), jobs.status(id).toString());
             long child = Long.parseLong(Files.readString(root.resolve("started")));
             jobs.cancel(id);

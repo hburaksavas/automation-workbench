@@ -184,7 +184,14 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
   iframe Registry desteği ve otomatik orkestrasyon bekliyor. MCP ve VS Code
   komut entegrasyonu aşağıdaki bölümde tamamlanmıştır; üst madde kaynak analizi
   ve otomatik orkestrasyon eksikleri nedeniyle açık kalıyor.
-- [ ] Test veri ihtiyacını senaryo önkoşullarından çıkar. Kayıtlı veri hazırlama işlemlerini seç, çalıştır ve temizlik kanıtını sakla.
+- [x] Test veri ihtiyacını senaryo önkoşullarından çıkar. Kayıtlı veri hazırlama işlemlerini seç, çalıştır ve temizlik kanıtını sakla.
+
+  Senaryodaki `"..." verisi gereklidir` adımı, `helpers.json` içinde bu veriyi
+  sağlayan tek kaydı ve temizliğini seçer. Hazırlık ve temizlik sonucu veri değeri
+  olmadan `TESTTR_DATA` kaydıyla JUnit raporuna yazılır. 27 Aralık 2026'da Windows'ta
+  üç tarayıcı profilinde ve hem senaryonun hem temizlik bloğunun başarısız olduğu
+  koşumda doğrulandı. İhtiyaç senaryoda açıkça yazılır; gereksinim metninden
+  çıkarılmaz ve AI taslaklarında henüz kullanılamaz.
 
 **Kabul ölçütü.** Bir PR değişikliğinden etkilenen testler, varsa eksik senaryo ve doğrulanmış Registry adayı gerekçeleriyle üretilir.
 

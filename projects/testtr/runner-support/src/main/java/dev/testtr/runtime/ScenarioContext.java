@@ -12,6 +12,13 @@ public final class ScenarioContext {
     private final Map<String, Value> values = new HashMap<>();
     private final Function<String, String> settings;
     private final Function<String, String> secrets;
+    private static final class Data {
+        final String name, location;
+        final Runnable cleanup;
+        boolean ready;
+        Data(String name, String location, Runnable cleanup) { this.name = name; this.location = location; this.cleanup = cleanup; }
+    }
+    private final java.util.ArrayDeque<Data> data = new java.util.ArrayDeque<>();
     private boolean sensitive;
     private BrowserSession session;
 
@@ -37,6 +44,34 @@ public final class ScenarioContext {
     public String runId() { return runId; }
     public void reportCleanup(String status) {
         System.out.printf("TESTTR_RUN {\"runId\":\"%s\",\"cleanupStatus\":\"%s\"}%n", runId, status);
+    }
+
+    /** Registers cleanup before preparation starts, so partially created data is also cleaned. */
+    public void requireData(String jsonName, String location, Runnable cleanup) {
+        data.push(new Data(jsonName, location, cleanup));
+    }
+
+    public void dataReady() { data.element().ready = true; }
+
+    /** Cleans in reverse order, attempts every entry and reports outcomes without data values. */
+    public void cleanupData(Throwable earlier) {
+        Throwable first = earlier;
+        while (!data.isEmpty()) {
+            Data item = data.pop();
+            String status = "failed";
+            try {
+                item.cleanup.run();
+                status = "passed";
+            } catch (RuntimeException | AssertionError cause) {
+                AssertionError failure = failure(item.location, cause);
+                if (first == null) first = failure;
+                else first.addSuppressed(failure);
+            }
+            System.out.printf("TESTTR_DATA {\"runId\":\"%s\",\"data\":%s,\"preparation\":\"%s\",\"cleanup\":\"%s\"}%n",
+                    runId, item.name, item.ready ? "passed" : "failed", status);
+        }
+        if (first instanceof RuntimeException failure) throw failure;
+        if (first instanceof AssertionError failure) throw failure;
     }
 
     public void markSensitive() { sensitive = true; }

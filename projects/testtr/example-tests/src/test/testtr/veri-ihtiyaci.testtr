@@ -1,0 +1,6 @@
+Senaryo: "Gereken veri hazırlanır".
+  "Bireysel müşteri" verisi gereklidir ve "Müşteri numarası" değişkenine alınır.
+  "Giriş" sayfası açılır.
+  "Kullanıcı Adı" alanına "Müşteri numarası" değişkeninin değeri yazılır.
+  "Kullanıcı Adı" alanının değeri "Müşteri numarası" değişkeninin değeri olmalıdır.
+Senaryo sonu.

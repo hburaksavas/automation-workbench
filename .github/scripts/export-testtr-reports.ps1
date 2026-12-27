@@ -9,7 +9,7 @@ Get-ChildItem 'example-tests/target/surefire-reports' -Filter 'TEST-dev.testtr.g
             [void]$node.ParentNode.RemoveChild($node)
         }
         foreach ($node in $report.SelectNodes('//system-out')) {
-            $lines = $node.InnerText -split '\r?\n' | Where-Object { $_ -match '^TESTTR(?:_RUN)? \{' }
+            $lines = $node.InnerText -split '\r?\n' | Where-Object { $_ -match '^TESTTR(?:_RUN|_DATA)? \{' }
             $node.InnerText = $lines -join "`n"
         }
         $report.Save((Join-Path (Resolve-Path $output).Path $_.Name))
