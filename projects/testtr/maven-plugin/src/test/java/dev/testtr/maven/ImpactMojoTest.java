@@ -74,6 +74,23 @@ class ImpactMojoTest {
         assertTrue(report.path("baseRevision").asText().matches("[a-f0-9]{40,64}"));
     }
 
+    @Test void comparesRoutesWithTheBaseRevisionFromGit() throws Exception {
+        String routes = "import Login from './Login';\nexport default <Routes><Route path=\"/a.html\" element={<Login />} /></Routes>;\n";
+        Files.writeString(root.resolve("impact.json"), """
+                {"schemaVersion":1,"pages":{"B":["app/B.js"]},"imports":{"roots":["app"]},"routes":{"files":["app/ş.jsx"]}}
+                """);
+        Files.writeString(root.resolve("app/B.js"), "export default 1;\n");
+        Files.writeString(root.resolve("app/ş.jsx"), routes);
+        assertTrue(analyze().path("fallbackReasons").toString().contains("önceki sürümü yok"));
+        ImpactMojo.git(root, "add", ".");
+        ImpactMojo.git(root, "-c", "user.name=TestTR", "-c", "user.email=testtr@example.invalid", "commit", "-m", "routes");
+        Files.writeString(root.resolve("app/ş.jsx"), routes.replace("<Login />", "<Login compact />"));
+        var report = analyze();
+        assertEquals("selected", report.path("mode").asText(), report.toString());
+        assertEquals("A testi", report.path("selected").get(0).path("name").asText());
+        assertEquals(0, report.path("coverageGaps").size());
+    }
+
     @Test void comparesCommittedChangeToBaseRevisionAndRejectsInvalidBase() throws Exception {
         Files.writeString(root.resolve("app/Login.js"), "committed change\n");
         ImpactMojo.git(root, "add", ".");

@@ -15,7 +15,9 @@ import java.util.regex.Pattern;
 
 /** Literal import dependency scanning. Ambiguous syntax/resolution widens selection. */
 final class ImportGraph {
-    record Result(Map<String, Map<String, String>> pages, List<String> uncertainties) {}
+    record Result(Map<String, Map<String, String>> pages, List<String> uncertainties, Map<String, Map<String, String>> routes) {}
+    /** A route file and the modules each of its routes loads. */
+    record Entry(String file, String label, java.util.Collection<String> specifiers) {}
     private static final List<String> EXTENSIONS = List.of(".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs");
     private static final Pattern STATIC = Pattern.compile(
             "\\bimport\\s+(?:[\\p{L}\\p{N}_$*{},\\s]+?\\s+from\\s*)?(['\"])([^'\"\\r\\n]+)\\1"
@@ -51,7 +53,11 @@ final class ImportGraph {
     }
 
     static Result build(Path root, JsonNode config, Map<String, List<Pattern>> mappings) throws IOException {
-        if (config == null) return new Result(Map.of(), List.of());
+        return build(root, config, mappings, List.of());
+    }
+
+    static Result build(Path root, JsonNode config, Map<String, List<Pattern>> mappings, List<Entry> entries) throws IOException {
+        if (config == null) return new Result(Map.of(), List.of(), Map.of());
         var graph = new ImportGraph(root, config);
         var files = new LinkedHashSet<Path>();
         for (JsonNode directory : config.path("roots")) {
@@ -80,7 +86,15 @@ final class ImportGraph {
             if (dependencies.isEmpty()) graph.uncertainties.add("Import köklerinde sayfa giriş dosyası bulunamadı: " + mapping.getKey());
             pages.put(mapping.getKey(), dependencies);
         }
-        return new Result(pages, List.copyOf(graph.uncertainties));
+        var routes = new LinkedHashMap<String, Map<String, String>>();
+        for (Entry entry : entries) {
+            var dependencies = routes.computeIfAbsent(entry.label(), key -> new LinkedHashMap<>());
+            for (String specifier : entry.specifiers()) {
+                Path module = graph.resolve(graph.checkedPath(entry.file()), specifier);
+                if (module != null) graph.walk(module, dependencies, entry.file() + " (" + entry.label() + ") → " + graph.relative(module));
+            }
+        }
+        return new Result(pages, List.copyOf(graph.uncertainties), routes);
     }
 
     private void walk(Path file, Map<String, String> dependencies, String chain) throws IOException {
@@ -117,39 +131,46 @@ final class ImportGraph {
         }
         var dependencies = new LinkedHashSet<Path>();
         for (String specifier : found.values()) {
-            if (specifier.contains("${") || specifier.contains("\\")) {
-                uncertainties.add("Dinamik veya kaçışlı import: " + relative(file));
-                continue;
-            }
-            String path = specifier.split("[?#]", 2)[0];
-            Path candidate = null;
-            if (path.startsWith("./") || path.startsWith("../")) candidate = file.getParent().resolve(path).normalize();
-            else {
-                for (String alias : aliases.keySet().stream().sorted(Comparator.comparingInt(String::length).reversed()).toList()) {
-                    if (path.equals(alias) || path.startsWith(alias.endsWith("/") ? alias : alias + "/")) {
-                        String suffix = path.substring(alias.length()).replaceFirst("^/", "");
-                        candidate = checkedPath(aliases.get(alias)).resolve(suffix).normalize();
-                        break;
-                    }
-                }
-                if (candidate == null && (path.startsWith("node:") || external.stream().anyMatch(e -> path.equals(e) || path.startsWith(e + "/")))) continue;
-            }
-            if (candidate == null || !candidate.startsWith(root)) {
-                uncertainties.add("Import eşlenemedi: " + relative(file) + " → " + specifier);
-                continue;
-            }
-            var matches = new LinkedHashSet<Path>();
-            if (Files.isRegularFile(candidate)) matches.add(candidate);
-            for (String extension : EXTENSIONS) {
-                Path sibling = Path.of(candidate + extension);
-                if (Files.isRegularFile(sibling)) matches.add(sibling);
-                Path index = candidate.resolve("index" + extension);
-                if (Files.isRegularFile(index)) matches.add(index);
-            }
-            if (matches.size() == 1) dependencies.add(matches.iterator().next());
-            else uncertainties.add("Eksik veya belirsiz import: " + relative(file) + " → " + specifier);
+            Path dependency = resolve(file, specifier);
+            if (dependency != null) dependencies.add(dependency);
         }
         return List.copyOf(dependencies);
+    }
+
+    /** Returns null for external packages and, after recording it, for anything unresolved. */
+    private Path resolve(Path file, String specifier) {
+        if (specifier.contains("${") || specifier.contains("\\")) {
+            uncertainties.add("Dinamik veya kaçışlı import: " + relative(file));
+            return null;
+        }
+        String path = specifier.split("[?#]", 2)[0];
+        Path candidate = null;
+        if (path.startsWith("./") || path.startsWith("../")) candidate = file.getParent().resolve(path).normalize();
+        else {
+            for (String alias : aliases.keySet().stream().sorted(Comparator.comparingInt(String::length).reversed()).toList()) {
+                if (path.equals(alias) || path.startsWith(alias.endsWith("/") ? alias : alias + "/")) {
+                    String suffix = path.substring(alias.length()).replaceFirst("^/", "");
+                    candidate = checkedPath(aliases.get(alias)).resolve(suffix).normalize();
+                    break;
+                }
+            }
+            if (candidate == null && (path.startsWith("node:") || external.stream().anyMatch(e -> path.equals(e) || path.startsWith(e + "/")))) return null;
+        }
+        if (candidate == null || !candidate.startsWith(root)) {
+            uncertainties.add("Import eşlenemedi: " + relative(file) + " → " + specifier);
+            return null;
+        }
+        var matches = new LinkedHashSet<Path>();
+        if (Files.isRegularFile(candidate)) matches.add(candidate);
+        for (String extension : EXTENSIONS) {
+            Path sibling = Path.of(candidate + extension);
+            if (Files.isRegularFile(sibling)) matches.add(sibling);
+            Path index = candidate.resolve("index" + extension);
+            if (Files.isRegularFile(index)) matches.add(index);
+        }
+        if (matches.size() == 1) return matches.iterator().next();
+        uncertainties.add("Eksik veya belirsiz import: " + relative(file) + " → " + specifier);
+        return null;
     }
 
     private Path checkedPath(String path) {

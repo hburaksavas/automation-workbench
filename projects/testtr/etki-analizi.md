@@ -51,6 +51,34 @@ Test modülüne `src/test/impact.json` eklenebilir:
 
 Bu tarama tam JavaScript/TypeScript AST çözümleyicisi değildir ve uygulama kodunu çalıştırmaz. Değişkenle yapılan importlar, `import.meta`, `require.context`, desteklenmeyen import/export sözdizimi ve stil dosyalarındaki ek `@import`, `@use`, `@forward` veya `url(...)` bağlantıları geniş seçime neden olur. Yorumlarda veya string içinde import benzeri metinler de temkinli olarak ek bağımlılık/belirsizlik sayılabilir. Worker, çalışma anında oluşturulan script adresleri veya import dışındaki uygulama bağlantıları için açık sayfa/global eşlemelerini koru. Import taraması tanımlanmazsa önceki kalıp tabanlı davranış aynen sürer.
 
+## React Router bağlantıları
+
+`impact.json` içindeki isteğe bağlı `routes` alanı, sayfa dosyalarını elle eşlemeden React route'larını Registry sayfalarına bağlar. `imports` ayarı da gereklidir:
+
+```json
+{
+  "schemaVersion": 1,
+  "pages": {},
+  "imports": { "roots": ["frontend/src"], "external": ["react", "react-router-dom"] },
+  "routes": { "files": ["frontend/src/App.tsx"], "basename": "/uygulama" }
+}
+```
+
+Registry'deki sayfa adresi, `:id` gibi parametreler dahil route yollarıyla karşılaştırılır. Tam adres, göreli adres ve `#/yol` biçimi desteklenir; sorgu metni dikkate alınmaz. `basename` isteğe bağlıdır. Eşleşen route'un ve üst route'larının kullandığı modüller import zinciriyle izlenir. `pages` eşlemeleri birlikte kullanılabilir.
+
+`<Route path=... element=...>`, `component`, `children`, `index` ve `{ path, element, Component, lazy, children }` nesneleri okunur. Kod çalıştırılmaz ve tam AST çözümlemesi yapılmaz. Route dosyaları kök route'lardan başlamalıdır; başka dosyadaki göreli alt route'lar birleştirilmez. Next.js gibi dosya tabanlı route'lar desteklenmez.
+
+Route dosyası değişirse temel revizyondaki haliyle karşılaştırılır. Yalnızca eklenen, silinen veya tanımı değişen route'ların sayfaları etkilenmiş sayılır. Şu durumlarda tahmin yürütülmez, tüm TestTR senaryoları seçilir:
+
+- Sabit metin olmayan yol, başka değerden genişletilen route listesi, isteğe bağlı bölüm (`:id?`) veya çözülemeyen yazım
+- Route'un aynı dosyada tanımlanan bir bileşeni kullanması
+- Route tanımı dışındaki bir değişiklik, sıra değişikliği veya önceki sürümün bulunmaması
+- Senaryolarda kullanılan bir sayfanın ne route ne de `pages` ile eşleşmesi. Yalnızca `*` route'una uymak eşleşme sayılmaz.
+
+### Kapsam boşlukları
+
+Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz.
+
 ## Maven komutu
 
 Depo kökünde, JDK 17 ile bileşenleri kurup örnek modülü analiz et:
@@ -105,4 +133,4 @@ Komut tek bir test modülünde çalıştırılır; `-f` ile modülün POM'unu se
 
 PowerShell 7 ile depo kökünde `./.github/scripts/verify-impact-selection.ps1`, geçici bir Git/Maven projesinde boş, hedefli, import edilen bileşen üzerinden hedefli, geniş ve başarısız koşumu sınar. Ayrıca ilgisiz Java testinin seçime dahil edilmediğini doğrular. CI bu kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır.
 
-Otomatik Registry adayı keşfetmek sonraki adımdır. Import dışındaki React bağlantıları ve bundler'a özgü çözümleme ileride genişletilebilir.
+Otomatik Registry adayı keşfetmek sonraki adımdır. React Router dışındaki bağlantılar ve bundler'a özgü çözümleme ileride genişletilebilir.

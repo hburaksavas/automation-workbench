@@ -26,7 +26,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-          cache-dependency-path: projects/testtr/**/pom.xml
+          # An extra file gives this job its own cache; a shared one lacks its plugins and hits Maven Central limits.
+          cache-dependency-path: |
+            projects/testtr/**/pom.xml
+            projects/testtr-discovery/pom.xml
       - name: Install TestTR Maven goals
         shell: pwsh
         run: |
@@ -129,7 +132,10 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-          cache-dependency-path: projects/testtr/**/pom.xml
+          # An extra file gives this job its own cache; a shared one lacks its plugins and hits Maven Central limits.
+          cache-dependency-path: |
+            projects/testtr/**/pom.xml
+            .github/scripts/verify-first-test.ps1
       - name: Verify first-test guide
         shell: pwsh
         run: ./.github/scripts/verify-first-test.ps1

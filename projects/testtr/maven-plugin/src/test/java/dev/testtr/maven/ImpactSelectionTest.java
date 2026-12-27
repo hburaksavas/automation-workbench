@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ImpactSelectionTest {
     private ImpactAnalyzer.Report report(String... ids) {
         return new ImpactAnalyzer.Report(1, ids.length == 0 ? "none" : "selected", List.of(), List.of(), List.of(),
-                java.util.Arrays.stream(ids).map(id -> new ImpactAnalyzer.Selection(id, "a.testtr", "A", List.of(), List.of(), List.of())).toList(), 0);
+                java.util.Arrays.stream(ids).map(id -> new ImpactAnalyzer.Selection(id, "a.testtr", "A", List.of(), List.of(), List.of())).toList(), 0, List.of());
     }
 
     @Test void selectsExactGeneratedClassesAndFailsIfNoClassMatches() {
