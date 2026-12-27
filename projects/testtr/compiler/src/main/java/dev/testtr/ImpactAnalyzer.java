@@ -163,7 +163,7 @@ public final class ImpactAnalyzer {
                 gaps.entrySet().stream().map(gap -> new Gap(gap.getKey().get(0), gap.getKey().get(1), List.copyOf(gap.getValue()))).toList());
     }
 
-    private static List<Pattern> patterns(JsonNode node) {
+    static List<Pattern> patterns(JsonNode node) {
         if (!node.isArray() || node.isEmpty()) throw new IllegalArgumentException("Etki kalıpları boş olmayan dizi olmalıdır.");
         var result = new ArrayList<Pattern>();
         for (JsonNode value : node) {
