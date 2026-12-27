@@ -26,6 +26,7 @@ public final class ScenarioCompiler {
             this(name, steps, cleanup, "");
         }
     }
+    private static final Pattern METHOD = Pattern.compile("[a-zA-Z_$][a-zA-Z0-9_$]*(\\.[a-zA-Z_$][a-zA-Z0-9_$]*)+");
     private static final Pattern QUOTED = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
     private final ObjectMapper json = new ObjectMapper();
 
@@ -61,6 +62,7 @@ public final class ScenarioCompiler {
 
     private Scenario parseScenario(Path source, List<ScenarioSource.Line> lines, ObjectRegistry registry, JsonNode helpers, RequirementCatalog requirements) throws IOException {
         Map<String, Boolean> variables = new LinkedHashMap<>();
+        var needs = new java.util.HashSet<String>();
         String name = null;
         String requirement = "";
         String page = null;
@@ -121,10 +123,19 @@ public final class ScenarioCompiler {
                     throw error(location, "Ortak adım girdisinin türü uyuşmuyor.");
                 continue;
             }
+            if (syntax.equals("@ verisi gereklidir.") || syntax.equals("@ verisi gereklidir ve @ değişkenine alınır.")) {
+                String need = arguments.get(0);
+                if (destination == cleanup) throw error(location, "Veri ihtiyacı temizlik bloğunda belirtilemez.");
+                if (!needs.add(need)) throw error(location, "Tekrarlı veri ihtiyacı: " + need);
+                Step step = dataStep(line, need, arguments.size() == 2 ? arguments.get(1) : "", helpers, location);
+                if (arguments.size() == 2) declare(variables, arguments.get(1), step.helper().secret(), location);
+                destination.add(step);
+                continue;
+            }
             if (syntax.equals("@ yardımcı işlemi çalıştırılır.") || syntax.equals("@ yardımcı işlemi çalıştırılır:")) {
                 JsonNode helper = helpers.path(arguments.get(0));
                 String method = helper.path("method").asText();
-                if (!method.matches("[a-zA-Z_$][a-zA-Z0-9_$]*(\\.[a-zA-Z_$][a-zA-Z0-9_$]*)+"))
+                if (!METHOD.matcher(method).matches())
                     throw error(location, "Yardımcı işlem kaydı bulunamadı veya metot adı geçersiz.");
                 Map<String, Input> inputs = new LinkedHashMap<>();
                 String result = "";
@@ -227,6 +238,39 @@ public final class ScenarioCompiler {
         return new Scenario(name, List.copyOf(steps), List.copyOf(cleanup), requirement);
     }
 
+    /** Selects the only registered operation for the data; the step value holds its cleanup method. */
+    private Step dataStep(int line, String need, String result, JsonNode helpers, String location) {
+        List<String> providers = new ArrayList<>();
+        helpers.fields().forEachRemaining(entry -> {
+            if (entry.getValue().path("provides").has(need)) providers.add(entry.getKey());
+        });
+        if (providers.isEmpty()) throw error(location, "Veriyi sağlayan yardımcı işlem kaydı yok: " + need);
+        if (providers.size() > 1) throw error(location, "Veriyi birden fazla yardımcı işlem sağlıyor: " + need + " " + providers);
+        String provider = providers.get(0);
+        JsonNode helper = helpers.path(provider);
+        JsonNode values = helper.path("provides").path(need);
+        JsonNode inputs = helper.path("inputs");
+        String type = helper.path("result").asText("void");
+        if (!METHOD.matcher(helper.path("method").asText()).matches() || !inputs.isObject()
+                || !values.isObject() || values.size() != inputs.size() || !List.of("void", "text", "secret").contains(type))
+            throw error(location, "Veri hazırlama kaydı geçersiz veya girdileri eksik: " + provider);
+        Map<String, Input> constants = new LinkedHashMap<>();
+        values.fields().forEachRemaining(entry -> {
+            // Registry files are plain text, so secrets must not be supplied as constants.
+            if (!inputs.path(entry.getKey()).asText().equals("text") || !entry.getValue().isTextual())
+                throw error(location, "Veri hazırlama girdisi metin olmalıdır: " + provider + "." + entry.getKey());
+            constants.put(entry.getKey(), new Input(entry.getValue().textValue(), false));
+        });
+        if (!result.isEmpty() && type.equals("void")) throw error(location, "Yardımcı işlem sonuç döndürmüyor: " + provider);
+        JsonNode cleaner = helpers.path(helper.path("cleanup").asText());
+        String cleanupMethod = cleaner.path("method").asText();
+        if (!METHOD.matcher(cleanupMethod).matches() || !cleaner.path("inputs").isObject()
+                || !cleaner.path("inputs").isEmpty() || !cleaner.path("result").asText("void").equals("void"))
+            throw error(location, "Veri için girdisiz ve sonuçsuz bir temizlik işlemi kayıtlı olmalıdır: " + provider);
+        return new Step(line, "data", need, cleanupMethod, location, false,
+                new HelperCall(helper.path("method").asText(), java.util.Collections.unmodifiableMap(constants), result, type.equals("secret")));
+    }
+
     private IllegalArgumentException error(String location, String message) {
         return new IllegalArgumentException(location + " [DSL] " + message);
     }
@@ -302,9 +346,16 @@ public final class ScenarioCompiler {
             .append("            } finally {\n")
             .append("                String cleanupStatus = \"failed\";\n")
             .append("                try {\n");
-        appendSteps(code, scenario.cleanup(), target, methods, "                    ");
+        boolean data = scenario.steps().stream().anyMatch(step -> step.operation().equals("data"));
+        if (data) {
+            // Registered data is cleaned even when the scenario's own cleanup fails.
+            code.append("                    Throwable cleanupError = null;\n                    try {\n");
+            appendSteps(code, scenario.cleanup(), target, methods, "                        ");
+            code.append("                    } catch (RuntimeException | AssertionError failure) { cleanupError = failure; }\n")
+                .append("                    context.cleanupData(cleanupError);\n");
+        } else appendSteps(code, scenario.cleanup(), target, methods, "                    ");
         code.append("                    cleanupStatus = ")
-            .append(quote(scenario.cleanup().isEmpty() ? "not_defined" : "passed")).append(";\n")
+            .append(quote(scenario.cleanup().isEmpty() && !data ? "not_defined" : "passed")).append(";\n")
             .append("                } catch (RuntimeException | AssertionError cleanupFailure) {\n")
             .append("                    if (primary != null) primary.addSuppressed(cleanupFailure);\n")
             .append("                    else throw cleanupFailure;\n")
@@ -350,24 +401,35 @@ public final class ScenarioCompiler {
         }
     }
 
+    private String helperCall(HelperCall helper) {
+        List<String> entries = new ArrayList<>();
+        for (var entry : helper.inputs().entrySet()) {
+            Input input = entry.getValue();
+            String expression = input.reference() ? "context.value(" + quote(input.value()) + ")" : quote(input.value());
+            entries.add("java.util.Map.entry(" + quote(entry.getKey()) + ", " + expression + ")");
+        }
+        String call = helper.method() + "(context, java.util.Map.ofEntries(" + String.join(", ", entries) + "))";
+        String code = helper.result().isEmpty() ? call + ";" :
+                "context.put(" + quote(helper.result()) + ", " + call + ", " + helper.secret() + ");";
+        return helper.secret() ? "context.markSensitive(); " + code : code;
+    }
+
+    /** Evidence lines must survive any console encoding. */
+    private String asciiJson(String value) {
+        StringBuilder text = new StringBuilder();
+        for (char c : quote(value).toCharArray()) text.append(c < 128 ? String.valueOf(c) : String.format("\\u%04x", (int) c));
+        return text.toString();
+    }
+
     private String statement(Step step, Target target) {
         String selector = quote(step.selector());
         String value = step.reference() ? "context.value(" + quote(step.value()) + ")" : quote(step.value());
         if (step.operation().equals("setting") || step.operation().equals("secret"))
             return "context." + step.operation() + "(" + selector + ", " + value + ");";
-        if (step.operation().equals("helper")) {
-            HelperCall helper = step.helper();
-            List<String> entries = new ArrayList<>();
-            for (var entry : helper.inputs().entrySet()) {
-                Input input = entry.getValue();
-                String expression = input.reference() ? "context.value(" + quote(input.value()) + ")" : quote(input.value());
-                entries.add("java.util.Map.entry(" + quote(entry.getKey()) + ", " + expression + ")");
-            }
-            String call = helper.method() + "(context, java.util.Map.ofEntries(" + String.join(", ", entries) + "))";
-            String code = helper.result().isEmpty() ? call + ";" :
-                    "context.put(" + quote(helper.result()) + ", " + call + ", " + helper.secret() + ");";
-            return helper.secret() ? "context.markSensitive(); " + code : code;
-        }
+        if (step.operation().equals("data"))
+            return "context.requireData(" + quote(asciiJson(step.selector())) + ", " + quote(step.location()) + ", () -> "
+                    + step.value() + "(context, java.util.Map.of()));\n" + helperCall(step.helper()) + "\ncontext.dataReady();";
+        if (step.operation().equals("helper")) return helperCall(step.helper());
         String contract = "dev.testtr.runtime.UiContract";
         String url = contract + ".resolveUrl(System.getProperty(\"testtr.baseUrl\", \"\"), " + value + ")";
         if (step.operation().equals("open")) {

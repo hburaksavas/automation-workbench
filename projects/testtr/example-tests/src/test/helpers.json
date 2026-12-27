@@ -2,7 +2,9 @@
   "Test müşterisi oluştur": {
     "method": "dev.testtr.FixtureHelpers.createCustomer",
     "inputs": {"Müşteri türü": "text"},
-    "result": "text"
+    "result": "text",
+    "provides": {"Bireysel müşteri": {"Müşteri türü": "Bireysel"}},
+    "cleanup": "Koşum verisini temizle"
   },
   "Koşum verisini temizle": {
     "method": "dev.testtr.FixtureHelpers.cleanup",

@@ -77,8 +77,9 @@ public final class DraftGenerator {
             text(draft, "rationale");
             String source = text(draft, "source").replace("\r\n", "\n");
             // Standalone drafts cannot read arbitrary files through DSL imports or introduce helpers.
-            if (source.contains("dosyası kullanılır") || source.contains("yardımcı işlemi çalıştırılır"))
-                throw new IllegalArgumentException("İlk sürümde taslaklar bağımsız UI adımları içermelidir; içe alma ve yardımcı işlem çağrısı desteklenmiyor.");
+            if (source.contains("dosyası kullanılır") || source.contains("yardımcı işlemi çalıştırılır")
+                    || source.contains("verisi gereklidir"))
+                throw new IllegalArgumentException("İlk sürümde taslaklar bağımsız UI adımları içermelidir; içe alma, yardımcı işlem çağrısı ve veri ihtiyacı desteklenmiyor.");
             if (!names.add(source.strip())) throw new IllegalArgumentException("Tekrarlı senaryo taslağı.");
             Path candidate = batch.resolve("validation.candidate");
             Files.writeString(candidate, source);

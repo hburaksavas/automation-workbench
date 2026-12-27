@@ -20,6 +20,7 @@ Dosyalar UTF-8 kodlamalıdır. LF ve CRLF satır sonları kullanılabilir. Boş 
 | `"Ad" değişkeninin değeri` | Tanımlanmamış değişkene başvuru | `ScenarioContext.value` |
 | `"Temizle" yardımcı işlemi çalıştırılır.` | Kayıtlı olmayan yardımcı işlem | Kayıtlı statik Java metodu |
 | `"Oluştur" yardımcı işlemi çalıştırılır:`, `"Tür" girdisine "Bireysel" verilir.`, `Sonuç "Numara" değişkenine alınır.` ve `Yardımcı işlem çağrısı sonu.` | Yanlış girdi türü veya `void` işlemden sonuç alma | Kayıtlı Java metodu ve sonuç bağlama |
+| `"Bireysel müşteri" verisi gereklidir.` veya `"Bireysel müşteri" verisi gereklidir ve "Numara" değişkenine alınır.` | Veriyi sağlayan tek bir kayıt bulunmaması, aynı ihtiyacın tekrarı veya temizlik bloğunda kullanım | Seçilen hazırlama metodu ve senaryo sonunda temizliği |
 
 Blok başlıkları, girdiler ve kapanışlar ayrı satırlardadır. İçe alma ve ortak tanımlar blok dışında yazılır. İçe alınan dosyalar ortak tanımlar ve içe almalar içerir. Hazırlık ve temizlik dosya başına en fazla bir kez tanımlanır ve her senaryoda ayrı çalışır. Parametre veya yardımcı işlem girdisi, türü uygunsa `"Ad" değişkeninin değeri` biçiminde de verilebilir.
 

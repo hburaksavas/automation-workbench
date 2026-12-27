@@ -49,6 +49,10 @@
       "Yardımcı işlem çağrısı sonu."
     ]
   },
+  "veri-gerekli": {
+    "prefix": "veri-gerekli",
+    "body": "\"${1:Veri}\" verisi gereklidir ve \"${2:Sonuç}\" değişkenine alınır."
+  },
   "içe-al": {
     "prefix": "içe-al",
     "body": "\"${1:ortak/oturum.testtr}\" dosyası kullanılır."
