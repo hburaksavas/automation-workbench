@@ -64,7 +64,8 @@ public class ImpactMojo extends AbstractMojo {
                 globalInputs.add(directory.resolve("pom.xml"));
             }
             var result = new ImpactAnalyzer().analyze(repository, sourceDirectory.toPath(), ObjectRegistry.load(registryPath),
-                    helpers.toPath(), catalog, config, changed, globalInputs);
+                    helpers.toPath(), catalog, config, changed, globalInputs,
+                    path -> git(repository, "ls-tree", "-z", "--name-only", baseSha, "--", path).isEmpty() ? null : git(repository, "show", baseSha + ":" + path));
             var document = json.valueToTree(result);
             ((com.fasterxml.jackson.databind.node.ObjectNode) document).put("baseRevision", baseSha);
             ((com.fasterxml.jackson.databind.node.ObjectNode) document).put("analysisSnapshot", "working_tree");
@@ -73,6 +74,8 @@ public class ImpactMojo extends AbstractMojo {
             json.writerWithDefaultPrettyPrinter().writeValue(output.toFile(), document);
             getLog().info(result.selected().size() + " TestTR senaryosu seçildi (" + result.mode() + "): " + output);
             if (!result.unknownFiles().isEmpty()) getLog().warn("Eşlenemeyen değişiklikler var; tüm TestTR senaryoları seçildi.");
+            if (!result.coverageGaps().isEmpty()) getLog().warn("Etkilenen fakat senaryosu bulunmayan sayfa veya route: " + result.coverageGaps().stream()
+                    .map(gap -> gap.page() == null ? gap.route() : gap.page()).distinct().toList());
             return result;
         } catch (Exception exception) {
             throw new MojoExecutionException("Etki analizi: " + exception.getMessage(), exception);
