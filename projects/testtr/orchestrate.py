@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import tempfile
@@ -34,9 +35,9 @@ def git(module, *args):
     return subprocess.check_output(["git", *args], cwd=module)
 
 
-def run_tests(module, timeout, options=("-Pplaywright",)):
-    command = [*WRAPPER, "-B", "-f", module / "pom.xml", *options, "clean", "test"]
-    with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.DEVNULL,
+def run_tests(module, timeout, options=("-Pplaywright",), goals=("clean", "test"), log=subprocess.DEVNULL):
+    command = [*WRAPPER, "-B", "-f", module / "pom.xml", *options, *goals]
+    with subprocess.Popen(command, cwd=ROOT, stdout=log,
                           stderr=subprocess.STDOUT, start_new_session=os.name != "nt") as process:
         try:
             return process.wait(timeout)
@@ -60,6 +61,10 @@ def evidence(module):
             for element in case:
                 if element.tag in ("failure", "error", "skipped"):
                     row["status"] = element.tag
+                    code = re.match(r"(?:(.+?\.testtr:\d+)\b)?.*\[TESTTR_DIAGNOSTIC:([A-Z_]+)]$",
+                                    element.get("message", ""), re.S)
+                    if code:
+                        row.update(location=code[1], evidenceCode=code[2])
                 if element.tag in ("flakyFailure", "flakyError", "rerunFailure", "rerunError"):
                     row["retryFailure"] = True
             if name.startswith("dev.testtr.generated."):

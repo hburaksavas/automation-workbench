@@ -167,11 +167,13 @@ Windows'ta CI için kullanılan Maven komutları ve XML dışa aktarımı üç p
 
 ## Faz 5 — Değişiklik etkisi ve otomatik obje keşfi
 
-İlk sürüm uygulandı: `testtr:impact` temel Git revizyonundan mevcut çalışma ağacına değişiklikleri alır; dosya kalıplarıyla sayfa eşlemesi, ortak adım çağrı zincirleri ve yaşam döngüsü adımları üzerinden gerekçeli senaryo listesi üretir. `.js`, `.jsx`, `.ts`, `.tsx` veya başka uzantılar desteklenir. Ortak girdiler ve belirsiz değişiklikler tüm TestTR senaryolarını seçtirir. Canlı DOM keşfi ve Registry önerisi bağımsız Discovery projesinde uygulanmıştır; React kaynak keşfi ve otomatik orkestrasyon beklediğinden faz tamamlanmış sayılmaz. Ayrıntılar `etki-analizi.md` içindedir.
+İlk sürüm uygulandı: `testtr:impact` temel Git revizyonundan mevcut çalışma ağacına değişiklikleri alır; dosya kalıplarıyla sayfa eşlemesi, ortak adım çağrı zincirleri ve yaşam döngüsü adımları üzerinden gerekçeli senaryo listesi üretir. `.js`, `.jsx`, `.ts`, `.tsx` veya başka uzantılar desteklenir. Ortak girdiler ve belirsiz değişiklikler tüm TestTR senaryolarını seçtirir. Canlı DOM keşfi ve Registry önerisi bağımsız Discovery projesinde uygulanmıştır; React kaynağından aday çıkarma da eklendi. Gerçek bir React projesinde denenmediğinden ve kapsam boşluğu taslak üretimine kendiliğinden bağlanmadığından faz tamamlanmış sayılmaz. Ayrıntılar `etki-analizi.md` içindedir.
 
 Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, güncel etki raporundaki senaryoları aynı Maven oturumunda Surefire'a aktarır. Boş seçim testleri atlar; geniş seçim tüm TestTR senaryolarını çalıştırır. Elle yazılmış Java ve Cucumber testleri yalnızca bu açık seçim komutunda kapsam dışındadır; normal Maven komutu değişmez. Import bağlantılarının güncel durumu aşağıdadır.
 
-İsteğe bağlı statik import grafiği eklendi: yapılandırılan kaynak köklerinde sayfaya eşlenen dosyalardan yerel import/re-export zincirleri izlenir. JavaScript ve TypeScript, dizin index dosyaları, açık alias eşlemeleri ve sabit metinli dinamik importlar desteklenir. Bileşen değişiklikleri gerekçeli dosya zinciriyle sayfa testlerine bağlanır. Çözülemeyen/dinamik bağlantılar geniş seçime neden olur. React Router tanımları isteğe bağlı olarak okunur: Registry adresleri route bileşenlerine bağlanır, route dosyası temel revizyonla karşılaştırılır ve senaryosu olmayan etkilenmiş route'lar `coverageGaps` listesine yazılır. Tam AST/bundler çözümlemesi ve dosya tabanlı route'lar henüz desteklenmiyor; kapsam boşluğu Faz 4'ü kendiliğinden tetiklemez. Canlı DOM üzerinden Registry önerisi Discovery projesinde bulunur; React kaynaklarından Registry çıkarma bekliyor.
+İsteğe bağlı statik import grafiği eklendi: yapılandırılan kaynak köklerinde sayfaya eşlenen dosyalardan yerel import/re-export zincirleri izlenir. JavaScript ve TypeScript, dizin index dosyaları, açık alias eşlemeleri ve sabit metinli dinamik importlar desteklenir. Bileşen değişiklikleri gerekçeli dosya zinciriyle sayfa testlerine bağlanır. Çözülemeyen/dinamik bağlantılar geniş seçime neden olur. React Router tanımları isteğe bağlı olarak okunur: Registry adresleri route bileşenlerine bağlanır, route dosyası temel revizyonla karşılaştırılır ve senaryosu olmayan etkilenmiş route'lar `coverageGaps` listesine yazılır. Tam AST/bundler çözümlemesi ve dosya tabanlı route'lar henüz desteklenmiyor; kapsam boşluğu Faz 4'ü kendiliğinden tetiklemez. Registry önerisi canlı DOM'dan Discovery ile, React kaynağından `testtr:react-registry` ile üretilir.
+
+Tek komutlu akış eklendi: `change_flow.py`, değişikliği ortak atayla karşılaştırır, seçilen senaryoları çalıştırır ve her kapsam boşluğu için sıradaki eksiği (Registry sayfası, obje, gereksinim) veya taslak üretimine hazır olduğunu raporlar. Model çağırmaz. 28 Aralık 2026'da Windows'ta küçük bir Git/Maven projesinde gerçek tarayıcıyla doğrulandı.
 
 - [ ] React diff'i ile route, bileşen, Registry ve mevcut testler arasındaki bağlantıları çıkar. Önce ilgili testleri çalıştır, kapsam boşluğu varsa Faz 4'ü tetikle. Etki belirsizse daha geniş test kümesine dön.
 - [x] React kaynağından ve canlı UI'dan Registry adayları çıkar. Locator'ı hedef sayfa ve kapsamda tarayıcıyla doğrula. İlk aşamada değişikliği diff olarak sun.
@@ -187,7 +189,7 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
   iki tarayıcı context'inde geçti, tekrarlanan ve gizli iki düğme elendi. Özel
   bileşenlerin HTML'i kaynaktan bilinmez. Kaynak taraması MCP'de
   `find_react_candidates` aracıyla, VS Code'da ayrı bir komutla da kullanılabilir.
-  Iframe Registry desteği ve otomatik orkestrasyon bekliyor.
+  Iframe Registry desteği bekliyor.
 - [x] Test veri ihtiyacını senaryo önkoşullarından çıkar. Kayıtlı veri hazırlama işlemlerini seç, çalıştır ve temizlik kanıtını sakla.
 
   Senaryodaki `"..." verisi gereklidir` adımı, `helpers.json` içinde bu veriyi

@@ -77,7 +77,7 @@ Route dosyası değişirse temel revizyondaki haliyle karşılaştırılır. Yal
 
 ### Kapsam boşlukları
 
-Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz.
+Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz. [Tek komutla değişiklik koşumu](#tek-komutla-değişiklik-koşumu) her boşluk için eksik olan girdiyi de gösterir.
 
 ## React kaynağından Registry adayı
 
@@ -163,4 +163,33 @@ Komut tek bir test modülünde çalıştırılır; `-f` ile modülün POM'unu se
 
 PowerShell 7 ile depo kökünde `./.github/scripts/verify-impact-selection.ps1`, geçici bir Git/Maven projesinde boş, hedefli, import edilen bileşen üzerinden hedefli, geniş ve başarısız koşumu sınar. Ayrıca ilgisiz Java testinin seçime dahil edilmediğini doğrular. CI bu kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır.
 
-Otomatik Registry adayı keşfetmek sonraki adımdır. React Router dışındaki bağlantılar ve bundler'a özgü çözümleme ileride genişletilebilir.
+## Tek komutla değişiklik koşumu
+
+`change_flow.py`; etki analizini, seçilen testlerin koşumunu ve kapsam boşluğu listesini tek komutta birleştirir. Model çağırmaz, senaryo veya Registry değiştirmez. Python 3.10+, Git, JDK 17+, Chrome ve kurulu TestTR Maven bileşenleri gerekir. TestTR dizininde:
+
+```powershell
+python change_flow.py example-tests --base main --maven-arg=-Pplaywright
+```
+
+`--base`, değişikliğin ayrıldığı dal veya revizyondur; varsayılanı `HEAD`'dir. Karşılaştırma ortak atadan yapılır, bu yüzden ana dala sonradan gelen commit'ler değişikliğe katılmaz. Commit edilmemiş dosyalar dahildir. CI'da ortak ata checkout'ta bulunmalıdır (`fetch-depth: 0`). Projenin normal koşumunda gereken Maven ayarlarını `--maven-arg` ile yinele. `--timeout` varsayılan olarak 600 saniyedir.
+
+Komut modülün kendi dizininde `clean`, `testtr:select` ve `test` çalıştırır; `target` dizini temizlenir. Sonra oraya `testtr-change.md`, `testtr-change.json` ve Maven çıktısını içeren `testtr-change.log` yazar. Günlük, testlerin yazdırdığı değerleri içerebilir; paylaşmadan önce kontrol et.
+
+| Çıkış kodu | Anlamı |
+|---|---|
+| 0 | `verified`: seçilen senaryolar geçti veya etkilenen senaryo yok; kapsam boşluğu da yok |
+| 1 | `review`: test veya derleme başarısız, sonuç eksik ya da kararsız, süre doldu, hiç senaryo yok veya kapsam boşluğu var |
+| 2 | Değişiklik değerlendirilemedi: geçersiz revizyon, ayar veya etki analizi hatası |
+
+Her kapsam boşluğunun `nextStep` alanı sıradaki eksiği gösterir:
+
+| Değer | Yapılacak iş |
+|---|---|
+| `add-registry-page` | Route'un sayfasını Registry'ye ekle |
+| `add-registry-objects` | Sayfanın objelerini React taraması veya Discovery ile bul |
+| `add-requirement` | Sayfa için gereksinim yazıp onayla |
+| `draft-ready` | Registry hazır ve senaryosu olmayan onaylı gereksinim var; [taslak üretilebilir](ai-taslaklar.md) |
+
+`requirementsWithoutScenario`, hiçbir senaryonun bağlanmadığı onaylı gereksinimleri listeler. Katalog sayfa bilgisi taşımadığından hangi gereksinimin hangi boşluğu kapattığına sen karar verirsin. `testtr:draft` yalnızca listelenenleri değil, onaylı gereksinimlerin tamamını modele gönderir. Boşluk bilgisi varsayılan `src/test/testtr`, `src/test/registry` ve `src/test/requirements.json` yollarından okunur.
+
+React Router dışındaki bağlantılar ve bundler'a özgü çözümleme ileride genişletilebilir.
