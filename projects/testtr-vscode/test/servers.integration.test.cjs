@@ -49,6 +49,19 @@ test('real servers: discovery → validated snapshot → TestTR preview, impact,
         await discovery.call('apply_registry', { proposal: validated, registry, output: snapshot, accept: [candidate.id] });
         assert.equal(JSON.parse(await fs.readFile(registry, 'utf8')).pages.Demo.objects.Save, undefined);
         assert.equal(JSON.parse(await fs.readFile(snapshot, 'utf8')).pages.Demo.objects.Save.css, '[data-testid="save"]');
+        // The source scan's report goes through the same Discovery steps as an observed page.
+        const area = path.relative(root, directory).split(path.sep).join('/');
+        await fs.writeFile(path.join(directory, 'Page.jsx'), 'export default () => <><button data-testid="save">Save</button><button id="gone">Gone</button></>;');
+        const impactConfig = path.join(directory, 'impact.json'), reactReport = path.join(directory, 'react.json');
+        await fs.writeFile(impactConfig, JSON.stringify({ schemaVersion: 1, pages: { Demo: [`${area}/Page.jsx`] }, imports: { roots: [area] } }));
+        const found = await testtr.call('find_react_candidates', { config: impactConfig, registry, output: reactReport });
+        assert.deepEqual(found.objects.map(object => object.name), ['Save', 'Gone']);
+        const reactProposal = path.join(directory, 'react-proposal.json'), reactValidated = path.join(directory, 'react-validated.json');
+        await discovery.call('suggest_registry', { discovery: [reactReport], registry, output: reactProposal });
+        const reactValidation = await discovery.call('validate_registry', { proposal: reactProposal, output: reactValidated, headless: true, timeoutSeconds: 60 });
+        assert.equal((await finished(discovery, reactValidation)).status, 'completed');
+        const checked = (await discovery.call('read_report', { path: reactValidated })).report.candidates;
+        assert.deepEqual(Object.fromEntries(checked.map(c => [c.name, c.validation])), { Save: 'passed', Gone: 'failed' });
         const source = path.join(directory, 'sample.testtr');
         await fs.writeFile(source, 'Senaryo: "Kaydet".\n"Demo" sayfası açılır.\n"Save" düğmesine tıklanır.\nSenaryo sonu.\n');
         const args = { source, relativeSource: 'sample.testtr', registry: snapshot, framework: 'PLAYWRIGHT' };

@@ -54,6 +54,7 @@ depoda `mcp.pom` ile test modülünü belirtmek önerilir.
 | MCP sonucundaki senaryoyu kaynakta aç | Son etki/koşum raporundaki senaryoları sonuçlarıyla listeler; seçilen `.testtr` kaynağını açar. |
 | MCP ile JUnit hata analizini aç | Mevcut Surefire raporlarını tipli kanıtlarla sınıflandırır; test çalıştırmadan JSON analizini açar. |
 | Discovery ile obje keşfini başlat | URL alır, görünür tarayıcı açar; tarayıcı kullanılırken kayıt yapar. Bildirimde **İptal**, keşfi durdurup varsa kısmi raporu açar. |
+| React kaynağında Registry adayı bul | `testtr.mcp.impactConfig` ayarındaki eşlemeyle React bileşenlerini okur, adayları yeni bir rapora yazıp açar. Tarayıcı kullanmaz; raporu sonraki adımda Registry önerisi için seçin. |
 | Discovery raporundan Registry önerisi üret | Seçilen Discovery JSON'unu Registry ile karşılaştırır; öneriyi kaydeder ve aday seçimi sunar. |
 | Registry önerisini incele | Adayın gerekçelerini listeler; seçileni önceki/önerilen JSON diff görünümünde açar. |
 | Registry locator adaylarını doğrula | İki bağımsız tarayıcı context'inde doğrular; yeni öneri dosyası oluşturur. |

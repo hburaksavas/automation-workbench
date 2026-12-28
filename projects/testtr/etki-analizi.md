@@ -94,6 +94,8 @@ java -jar testtr-discovery-0.1.0-SNAPSHOT.jar suggest-registry --discovery targe
 java -jar testtr-discovery-0.1.0-SNAPSHOT.jar validate-registry --proposal target/registry-proposal.json --output target/registry-validated.json
 ```
 
+Aynı tarama MCP'de `find_react_candidates` aracıyla, VS Code'da **TestTR: React kaynağında Registry adayı bul** komutuyla da yapılabilir.
+
 Kabul ettiklerini `apply-registry` ile ayrı bir snapshot'a aktar. Kaynakta görülmek tarayıcı kanıtı değildir; doğrulanmamış aday uygulanamaz. Yalnızca bir etkileşimden sonra görünen objeler için `validate-registry` komutuna `--flow` ver.
 
 Adlar ve CSS, Discovery'nin sırasıyla ve yalnızca sabit değerlerden üretilir. Bilinemeyen bir değer varsa tahmin yürütülmez:

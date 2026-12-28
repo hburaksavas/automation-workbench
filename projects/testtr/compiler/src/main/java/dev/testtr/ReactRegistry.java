@@ -70,7 +70,9 @@ public final class ReactRegistry {
                 if (!SOURCE.matcher(file).matches()) continue;
                 var result = sources.get(file);
                 if (result == null) {
-                    result = JsxReader.read(Files.readString(root.resolve(file)));
+                    boolean inside = root.resolve(file).toRealPath().startsWith(root.toRealPath());
+                    if (!inside) uncertainties.add("Depo dışına bağlanan dosya okunmadı: " + file);
+                    result = JsxReader.read(inside ? Files.readString(root.resolve(file)) : "");
                     sources.put(file, result);
                     for (int line : result.unreadableLines()) uncertainties.add("JSX olarak okunamayan bölüm: " + file + ":" + line);
                 }

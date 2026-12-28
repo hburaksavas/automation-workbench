@@ -29,6 +29,32 @@ class McpServerTest {
         }
     }
 
+    @Test void reactCandidatesAreWrittenToANewReportOutsideTheRegistry() throws Exception {
+        Files.createDirectories(root.resolve("web"));
+        Files.createDirectories(root.resolve("registry"));
+        Files.writeString(root.resolve("web/Page.jsx"), "export default () => <button id=\"save\">Kaydet</button>;");
+        Files.writeString(root.resolve("registry/p.json"), "{\"pages\":{\"Form\":{\"url\":\"form\",\"objects\":{}}}}");
+        Files.writeString(root.resolve("impact.json"), "{\"schemaVersion\":1,\"pages\":{\"Form\":[\"web/Page.jsx\"]},\"imports\":{\"roots\":[\"web\"]}}");
+        try (var server = new McpServer(root, null, null)) {
+            ready(server);
+            var args = ProjectService.JSON.createObjectNode().put("config", "impact.json").put("registry", "registry").put("output", "target/react.json");
+            assertTrue(call(server, "find_react_candidates", args).at("/result/content/0/text").asText().contains("Git repository"));
+            Files.createDirectory(root.resolve(".git"));
+            assertTrue(call(server, "find_react_candidates", args).at("/result/content/0/text").asText().contains("testtr.baseUrl"));
+            args.put("baseUrl", "https://example.test/");
+            var response = call(server, "find_react_candidates", args);
+            assertFalse(response.at("/result/isError").asBoolean(), response.toString());
+            var saved = ProjectService.JSON.readTree(root.resolve("target/react.json").toFile());
+            assertEquals("[id=\"save\"]", saved.at("/objects/0/css").asText());
+            assertEquals("https://example.test/form", saved.at("/objects/0/url").asText());
+            assertEquals(saved.path("objects"), response.at("/result/structuredContent/objects"));
+            assertTrue(call(server, "find_react_candidates", args).at("/result/content/0/text").asText().contains("already exists"));
+            for (String output : new String[]{"registry/new.json", "../new.json", "target/new.txt"})
+                assertTrue(call(server, "find_react_candidates", args.put("output", output)).at("/result/isError").asBoolean(), output);
+            assertFalse(Files.exists(root.resolve("registry/new.json")));
+        }
+    }
+
     @TempDir Path root;
     private ObjectNode request(String method) { return ProjectService.JSON.createObjectNode().put("jsonrpc", "2.0").put("id", 1).put("method", method); }
     private void ready(McpServer server) {

@@ -167,9 +167,21 @@ async function analyzeResults(project: Project) {
     const directory = path.resolve(project.module, settings(project.folder).get('mcp.reportsDirectory', '') || 'target/surefire-reports');
     await showJson(await client.call('analyze_results', { reportsDirectory: directory }));
 }
+async function reactRegistry(project: Project) {
+    const config = settings(project.folder), client = await connection(project.folder, 'testtr');
+    const file = output(project, 'react-registry.json');
+    const args: JsonObject = { config: path.resolve(project.module, config.get('mcp.impactConfig', 'src/test/impact.json')), registry: await registry(project), output: file };
+    const baseUrl = config.get<string>('mcp.baseUrl', ''); if (baseUrl) args.baseUrl = baseUrl;
+    const value = await client.call('find_react_candidates', args);
+    reports.set(project.folder.uri.fsPath, file);
+    await openFile(file);
+    const summary = `React kaynağında ${value.objects.length} Registry adayı bulundu, ${value.skipped.length} öğe atlandı. Tarayıcı doğrulaması yapılmadı; bu rapordan Registry önerisi üretin.`;
+    if (value.uncertainties.length) await vscode.window.showWarningMessage(`${summary} Okunamayan veya belirsiz ${value.uncertainties.length} kaynak var.`);
+    else await vscode.window.showInformationMessage(summary);
+}
 async function suggest(project: Project) {
     const root = project.folder.uri.fsPath;
-    const report = await pickJson(project.folder, 'Discovery JSON raporunu seçin', reports.get(root)); if (!report) return;
+    const report = await pickJson(project.folder, 'Discovery veya React tarama raporunu seçin', reports.get(root)); if (!report) return;
     const config = settings(project.folder), client = await connection(project.folder, 'discovery');
     const file = output(project, 'proposal.json');
     const args: JsonObject = { discovery: [report], registry: await registry(project), output: file };
@@ -226,7 +238,7 @@ export function hasMcpOperation() { return active.size > 0; }
 export function registerMcpCommands(context: vscode.ExtensionContext, legacyBusy: () => boolean = () => false) {
     const actions: Record<string, (project: Project) => Promise<void>> = {
         'validate': p => compile(p, false), 'preview': p => compile(p, true), 'impact': p => runTests(p, true),
-        'test': p => runTests(p, false), 'discover': discover, 'suggestRegistry': suggest,
+        'test': p => runTests(p, false), 'discover': discover, 'reactRegistry': reactRegistry, 'suggestRegistry': suggest,
         'reviewRegistry': p => proposal(p, false), 'validateRegistry': p => proposal(p, true), 'applyRegistry': apply,
         'openResultSource': p => openResultSource(p.folder), 'analyzeResults': analyzeResults
     };

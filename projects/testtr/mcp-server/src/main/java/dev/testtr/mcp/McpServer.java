@@ -27,6 +27,7 @@ public final class McpServer implements AutoCloseable {
         define("stop_job", "Cancel an owned Maven process tree. Poll until terminal state confirms cleanup.", "jobId!");
         define("read_results", "Read immutable structured results for a terminal job. Does not return raw Maven logs or XML system properties.", "jobId!");
         define("analyze_results", "Classify existing JUnit reports using typed evidence only; root cause remains unconfirmed. No tests or Registry are modified.", "reportsDirectory!");
+        define("find_react_candidates", "Find Registry candidates in React source using impact.json imports and routes/pages. Writes a new report for Discovery's suggest_registry; candidates are not browser evidence and the Registry is not modified. baseUrl resolves relative page URLs.", "config!,registry!,output!,baseUrl");
         if (allowTools != null) {
             Set<String> allowed = new HashSet<>(Arrays.asList(allowTools.split(",")));
             if (!definitions.keySet().containsAll(allowed)) throw new IllegalArgumentException("Unknown allow-tools entry");
@@ -120,6 +121,7 @@ public final class McpServer implements AutoCloseable {
             case "validate_scenario" -> projects.compile(args, false);
             case "generate_java" -> projects.compile(args, true);
             case "analyze_results" -> projects.analyze(args);
+            case "find_react_candidates" -> projects.reactCandidates(args);
             case "job_status" -> jobs.status(args.path("jobId").asText());
             case "stop_job" -> jobs.cancel(args.path("jobId").asText());
             case "read_results" -> jobs.results(args.path("jobId").asText());
