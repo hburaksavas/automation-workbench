@@ -42,6 +42,9 @@ kayıt döner. Değişmiş girdi veya politika ayrı bir çelişki dosyasına ya
 Deneme sayısı 1–3, her deneme için süre 1–3600 saniyedir. Zaman aşımı
 otomatik yeniden denenir. Test hatası doğrudan incelemeye gider.
 
+Bu işleyici modülün bütün testlerini çalıştırır. Yalnızca değişiklikten
+etkilenen senaryolar için [tek komutla değişiklik koşumunu](etki-analizi.md#tek-komutla-değişiklik-koşumu) kullanın.
+
 ## Kesilen işi sürdürme
 
 Aynı olay yeniden teslim edildiğinde veya aşağıdaki komut çağrıldığında
@@ -58,7 +61,7 @@ bağımsız kalmış Maven süreçlerinin durduğunu kontrol edin. Yalnızca tek
 `interrupted` sayılır. Bütçe dolmuşsa iş incelemeye gider. Politika veya
 revizyon değiştiğinde eski iş yeni girdilerle sürdürülmez.
 
-İş kaydı sınıf, senaryo, sonuç ve süre bilgilerini saklar. Ham Maven çıktısı
+İş kaydı sınıf, senaryo, sonuç, hata kodu, senaryo satırı ve süre bilgilerini saklar. Ham Maven çıktısı
 ve geçici XML dosyaları tutulmaz. `workflow_metrics.py` tamamlanmış Maven
 koşumlarının başarı oranını, zaman aşımını, tekrar denemeyle geçen testleri
 ve model maliyetini raporlar. İsteğe bağlı olarak durum dizininden sonra

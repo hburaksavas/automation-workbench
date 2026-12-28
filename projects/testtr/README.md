@@ -15,7 +15,7 @@ Desteklenen cümle kalıpları, hata örnekleri ve Java karşılıkları [dil s�
 
 [AI taslak üretimi](ai-taslaklar.md), `testtr:draft` Maven hedefiyle onaylı gereksinimlerden ayrı inceleme dosyaları üretir ve mevcut derleyiciyle doğrular.
 
-[Değişiklik etkisi analizi](etki-analizi.md), `testtr:impact` Maven hedefiyle Git değişikliklerinden gerekçeli TestTR senaryo listesi çıkarır. JavaScript ve TypeScript kaynakları açık dosya kalıplarıyla sayfalara eşlenir.
+[Değişiklik etkisi analizi](etki-analizi.md), `testtr:impact` Maven hedefiyle Git değişikliklerinden gerekçeli TestTR senaryo listesi çıkarır. JavaScript ve TypeScript kaynakları açık dosya kalıplarıyla sayfalara eşlenir. `change_flow.py` analizi, seçilen testlerin koşumunu ve kapsam boşluklarını tek komutta birleştirir.
 
 İsteğe bağlı `imports` ayarıyla sayfalardan bileşenlere import zincirleri takip edilir; `testtr:select test` yalnızca etkilenen TestTR senaryolarını çalıştırır. Çözülemeyen bağlantılar geniş seçime neden olur.
 
