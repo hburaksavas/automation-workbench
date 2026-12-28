@@ -118,6 +118,10 @@
         "title": "TestTR: Discovery ile obje keşfini başlat"
       },
       {
+        "command": "testtr.mcp.reactRegistry",
+        "title": "TestTR: React kaynağında Registry adayı bul"
+      },
+      {
         "command": "testtr.mcp.suggestRegistry",
         "title": "TestTR: Discovery raporundan Registry önerisi üret"
       },
@@ -215,6 +219,12 @@
           "type": "string",
           "default": "src/test/requirements.json",
           "description": "Test modülüne göre gereksinim kataloğu; MCP önizlemesi içindir.",
+          "scope": "resource"
+        },
+        "testtr.mcp.impactConfig": {
+          "type": "string",
+          "default": "src/test/impact.json",
+          "description": "Test modülüne göre etki eşleme dosyası; React kaynak taraması içindir.",
           "scope": "resource"
         },
         "testtr.mcp.impactBase": {

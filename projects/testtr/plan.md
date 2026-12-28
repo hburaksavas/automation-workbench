@@ -185,8 +185,9 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
   aynı öneri ve doğrulama akışına React kaynağından aday sağlar. 27 Aralık 2026'da
   Windows'ta küçük bir React Router uygulamasında doğrulandı: sekiz adaydan altısı
   iki tarayıcı context'inde geçti, tekrarlanan ve gizli iki düğme elendi. Özel
-  bileşenlerin HTML'i kaynaktan bilinmez. Iframe Registry desteği, kaynak taraması
-  için MCP/VS Code komutu ve otomatik orkestrasyon bekliyor.
+  bileşenlerin HTML'i kaynaktan bilinmez. Kaynak taraması MCP'de
+  `find_react_candidates` aracıyla, VS Code'da ayrı bir komutla da kullanılabilir.
+  Iframe Registry desteği ve otomatik orkestrasyon bekliyor.
 - [x] Test veri ihtiyacını senaryo önkoşullarından çıkar. Kayıtlı veri hazırlama işlemlerini seç, çalıştır ve temizlik kanıtını sakla.
 
   Senaryodaki `"..." verisi gereklidir` adımı, `helpers.json` içinde bu veriyi

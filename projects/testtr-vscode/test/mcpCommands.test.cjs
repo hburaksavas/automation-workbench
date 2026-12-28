@@ -125,6 +125,25 @@ test('rejecting an overlapping command does not release the first operation lock
     finish({ scenarios: [{}] }); await first;
     assert.equal(hasMcpOperation(), false);
 });
+test('React scan writes a separate report and offers it to the proposal step', async () => {
+    config['mcp.baseUrl'] = 'https://example.test/';
+    let picked;
+    const dialog = vscode.window.showOpenDialog;
+    vscode.window.showOpenDialog = async options => { picked = options.defaultUri.fsPath; return [options.defaultUri]; };
+    nextCall = name => name === 'find_react_candidates' ? { objects: [{}], skipped: [{}, {}], uncertainties: ['x'] } : { candidates: [] };
+    try {
+        await commands.get('testtr.mcp.reactRegistry')();
+        await commands.get('testtr.mcp.suggestRegistry')();
+    } finally { vscode.window.showOpenDialog = dialog; }
+    assert.deepEqual(ui.errors, []);
+    assert.deepEqual(calls.map(c => c.name), ['find_react_candidates', 'suggest_registry']);
+    assert.equal(calls[0].args.config, path.join(root, 'src/test/impact.json'));
+    assert.equal(calls[0].args.baseUrl, 'https://example.test/');
+    assert.ok(!launches[0].args.includes('mcp')); assert.ok(launches[1].args.includes('mcp'));
+    assert.match(ui.warnings[0], /1 Registry adayı bulundu, 2 öğe atlandı/);
+    assert.equal(picked, calls[0].args.output);
+    assert.deepEqual(calls[1].args.discovery, [picked]);
+});
 test('untrusted workspaces never spawn a server', async () => {
     vscode.workspace.isTrusted = false;
     try { await commands.get('testtr.mcp.preview')(); assert.equal(launches.length, 0); assert.equal(ui.errors.length, 1); }

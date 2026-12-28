@@ -62,6 +62,7 @@ içindir. Discovery ve TestTR ayrı server adlarıyla aynı istemciye eklenebili
 | `stop_job` | `jobId`. İptal ister; terminal durum süreç temizliği tamamlanınca yayınlanır. |
 | `read_results` | `jobId`. Terminal işin değişmez sonucunu, etki raporunu ve varsa yeni JUnit sonuç özetlerini döndürür. |
 | `analyze_results` | `reportsDirectory`. Mevcut JUnit raporlarını tipli hata kanıtıyla sınıflandırır; Maven kurulumu gerektirmez ve test çalıştırmaz. |
+| `find_react_candidates` | `config`, `registry`, `output`; isteğe bağlı `baseUrl`. `impact.json` ayarlarıyla [React kaynağından Registry adayı](../etki-analizi.md#react-kaynağından-registry-adayı) çıkarır; Maven gerektirmez. Raporu yeni bir JSON dosyasına yazar; Discovery'nin `suggest_registry` aracına verilir. Depo kökü `--root` içinde olmalıdır. |
 
 Dosya yolları `--root` dizinine göredir. Doğrulama/önizleme POM okumaz;
 `registry` açıkça verilir, `helpers` ve `requirements` varsayılanları root altında

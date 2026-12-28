@@ -30,6 +30,28 @@ final class ProjectService {
         result.put("reportScope", "existing-reports; files may belong to different runs");
         return result;
     }
+    /** Paths in the config are relative to the Git repository, as in Maven impact analysis. */
+    ObjectNode reactCandidates(JsonNode args) throws Exception {
+        Path config = path(args.path("config").asText()), registry = path(args.path("registry").asText());
+        Path output = path(args.path("output").asText());
+        if (!output.toString().endsWith(".json")) throw new IllegalArgumentException("output must be a .json file");
+        // A new JSON file inside the Registry directory would become part of the Registry.
+        if (output.startsWith(registry)) throw new IllegalArgumentException("output must be outside the Registry");
+        if (!Files.isRegularFile(config)) throw new IllegalArgumentException("Config not found: " + config);
+        Path repository = config.toRealPath().getParent();
+        while (repository != null && !Files.exists(repository.resolve(".git"))) repository = repository.getParent();
+        if (repository == null || !repository.startsWith(root)) throw new IllegalArgumentException("Git repository of the config must be inside project root");
+        ReactRegistry.Report report;
+        try {
+            report = new ReactRegistry().find(repository, ObjectRegistry.load(registry), JSON.readTree(config.toFile()),
+                    args.path("baseUrl").asText(null));
+        } catch (java.io.IOException e) { throw new IllegalArgumentException(e.getMessage(), e); }
+        ObjectNode result = JSON.valueToTree(report);
+        Files.createDirectories(output.getParent());
+        try { Files.writeString(output, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(result), StandardOpenOption.CREATE_NEW); }
+        catch (FileAlreadyExistsException e) { throw new IllegalArgumentException("output already exists: " + output); }
+        return result.put("output", output.toString());
+    }
     ObjectNode compile(JsonNode args, boolean generate) throws Exception {
         Path source = path(args.path("source").asText()), registry = path(args.path("registry").asText());
         Path helpers = path(args.path("helpers").asText("src/test/helpers.json"));
