@@ -35,7 +35,10 @@ with TemporaryDirectory() as directory:
     response = {"review": [], "drafts": [
         draft("Uyumlu", click, '"Mesaj" metni "Hoş geldiniz" olmalıdır.'),
         draft("Çelişen", click, '"Mesaj" metni "Güle güle" olmalıdır.'),
-        draft("Tamamlanamayan", click, click)]}
+        draft("Tamamlanamayan", click, click),
+        draft("Veri isteyen", '"Yetkili kullanıcı" verisi gereklidir ve "Ad" değişkenine alınır.',
+              '"Kullanıcı Adı" alanına "Ad" değişkeninin değeri yazılır.',
+              '"Kullanıcı Adı" alanının değeri "Ad" değişkeninin değeri olmalıdır.')]}
     (directory / "response.json").write_text(json.dumps(response), encoding="utf-8")
     before = sources()
     run([*WRAPPER, "-B", "-f", MODULE / "pom.xml", "dev.testtr:testtr-maven-plugin:0.1.0-SNAPSHOT:draft",
@@ -43,13 +46,13 @@ with TemporaryDirectory() as directory:
     batch, = (directory / "drafts").iterdir()
     run([sys.executable, "-B", TESTTR / "run_drafts.py", MODULE, batch, "--maven-arg=-Pplaywright"], 1)
     report = json.loads((batch / "run-report.json").read_text(encoding="utf-8"))
-    passed, mismatch, stuck = report["drafts"]
-    assert [r["outcome"] for r in report["drafts"]] == ["passed", "ui-mismatch", "inconclusive"], report
+    passed, mismatch, stuck, data = report["drafts"]
+    assert [r["outcome"] for r in report["drafts"]] == ["passed", "ui-mismatch", "inconclusive", "passed"], report
     assert mismatch["line"] == 5 and "Güle güle" in mismatch["step"], mismatch
     assert "Hoş geldiniz" in mismatch["observation"] and "Hoş geldiniz" in mismatch["requirementText"], mismatch
     assert "Güle güle" in (batch / "run-report.md").read_text(encoding="utf-8")
     draft_trial.start(batch)
     trial = draft_trial.measure(batch.parent)
-    assert (trial["origin"], trial["complete"], trial["pending"]) == ("response_file", False, 3), trial
+    assert (trial["origin"], trial["complete"], trial["pending"]) == ("response_file", False, 4), trial
     assert sources() == before, "Draft run changed module sources"
 print("Draft execution, UI mismatch report and source isolation verified")

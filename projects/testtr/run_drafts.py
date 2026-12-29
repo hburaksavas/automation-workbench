@@ -23,6 +23,11 @@ def load(module, batch):
     catalog = (module / "src/test/requirements.json").read_bytes()
     if flow.digest(catalog) != manifest["requirementsSha256"]:
         raise ValueError("Requirements changed after these drafts were generated")
+    # Another preparation operation could change what these drafts test.
+    helpers = module / "src/test/helpers.json"
+    if (manifest.get("helpersSha256") and any("verisi gereklidir" in d["source"] for d in manifest["drafts"])
+            and (not helpers.exists() or flow.digest(helpers.read_bytes()) != manifest["helpersSha256"])):
+        raise ValueError("Data preparation operations changed after these drafts were generated")
     for number, draft in enumerate(manifest["drafts"], 1):
         if text(batch / f"draft-{number}.testtr") != draft["source"].replace("\r\n", "\n"):
             raise ValueError(f"draft-{number}.testtr differs from the validated draft")

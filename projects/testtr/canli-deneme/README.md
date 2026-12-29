@@ -14,6 +14,8 @@ Arayüzü çalışan ve Registry'si hazır bir TestTR modülü seç. [Şablonu](
 
 Her kayıtta tek bir davranış anlat. Ekrandaki metni birebir yaz ve arayüzdeki adları Registry'deki adlarla eşleştir. Gerçek kişi, müşteri veya parola bilgisi yazma.
 
+Gereksinim hazır bir kullanıcı veya kayıt istiyorsa bunu önce `helpers.json` içinde [veri olarak kaydet](../ai-taslaklar.md#taslakta-test-verisi). Kayıtlı olmayan veri için modelin soru sorması beklenir.
+
 Şablondaki kayıtlar `draft` durumundadır ve modele gönderilmez. Metni gözden geçirdikten sonra durumu `approved` yap.
 
 ## 2. Gidecek verileri kontrol et
@@ -24,7 +26,7 @@ TestTR dizininde:
 python draft_trial.py check <modül>
 ```
 
-Komut onaylı gereksinimleri ve varsayılan yollarda içeriği modele gidecek Registry ve senaryo dosyalarını listeler. Onaylı kayıtta `<...>` yer tutucusu kalmışsa durur. Listelenen dosyaları aç ve paylaşılması uygun olmayan metin bulunmadığını doğrula. Bu içerik OpenAI'a gider.
+Komut onaylı gereksinimleri ve varsayılan yollarda içeriği modele gidecek Registry ve senaryo dosyalarını listeler. `dataNeeds`, modele adı ve açıklaması gidecek test verilerini gösterir. Onaylı kayıtta `<...>` yer tutucusu kalmışsa durur. Listelenen dosyaları aç ve paylaşılması uygun olmayan metin bulunmadığını doğrula. Bu içerik OpenAI'a gider.
 
 ## 3. Ölçütleri önceden yaz
 
@@ -52,7 +54,7 @@ $deneme = Join-Path $HOME 'testtr-deneme/tur-1'
 
 Her komut en fazla iki model çağrısı yapar. Yanıt tamamlanmazsa gereksinimleri azalt. Taslak dizini depo dışında olduğu için `mvn clean` ile silinmez ve yanlışlıkla commit edilmez.
 
-Model, gereksinimler, Registry veya derleyici sürümü değişirse `tur-2` gibi yeni bir dizin kullan. Başarısız üretimlerin dizinlerini silme; ölçüme dahildir.
+Model, gereksinimler, Registry, `helpers.json` veya derleyici sürümü değişirse `tur-2` gibi yeni bir dizin kullan. Başarısız üretimlerin dizinlerini silme; ölçüme dahildir.
 
 ## 5. Çalıştır ve incele
 

@@ -158,7 +158,7 @@ Değer gerekmiyorsa `"Bireysel müşteri" verisi gereklidir.` yeterlidir. `helpe
 
 Derleyici veriyi sağlayan kaydı seçer. Kayıt yoksa veya birden fazlaysa Türkçe satırda hata verir; tahmin yürütmez. Temizlik işlemi zorunludur, girdi almaz ve veriyi `runId` ile bulur. Hazırlık başlamadan kaydedildiği için yarıda kalan hazırlıktan sonra da denenir. Bu yüzden eksik veriye ve tekrar çağrılmaya dayanıklı olmalıdır. Temizlikler, senaryonun kendi temizlik bloğundan sonra ters sırayla çalışır.
 
-Her ihtiyaç için JUnit raporuna `TESTTR_DATA ` önekli bir kayıt yazılır. `preparation` ve `cleanup` alanları `passed` veya `failed` olur; veri değeri yazılmaz. Test süreci zorla sonlandırılırsa temizlik çalışmaz ve kayıt oluşmaz. AI taslakları bu adımı henüz kullanamaz.
+Her ihtiyaç için JUnit raporuna `TESTTR_DATA ` önekli bir kayıt yazılır. `preparation` ve `cleanup` alanları `passed` veya `failed` olur; veri değeri yazılmaz. Test süreci zorla sonlandırılırsa temizlik çalışmaz ve kayıt oluşmaz. AI taslakları da bu adımı [kayıtlı verilerle](ai-taslaklar.md#taslakta-test-verisi) kullanabilir.
 
 ### Koşum boyunca paylaşılan ortam ve kullanıcı
 

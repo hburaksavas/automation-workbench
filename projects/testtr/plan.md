@@ -201,7 +201,8 @@ Tek komutlu akış eklendi: `change_flow.py`, değişikliği ortak atayla karş�
   olmadan `TESTTR_DATA` kaydıyla JUnit raporuna yazılır. 27 Aralık 2026'da Windows'ta
   üç tarayıcı profilinde ve hem senaryonun hem temizlik bloğunun başarısız olduğu
   koşumda doğrulandı. İhtiyaç senaryoda açıkça yazılır; gereksinim metninden
-  çıkarılmaz ve AI taslaklarında henüz kullanılamaz.
+  çıkarılmaz. AI taslakları da yalnızca kayıtlı verileri bu adımla isteyebilir;
+  bu yol hazır yanıtlarla doğrulandı, canlı modelle denenmedi.
 
 **Kabul ölçütü.** Bir PR değişikliğinden etkilenen testler, varsa eksik senaryo ve doğrulanmış Registry adayı gerekçeleriyle üretilir.
 
