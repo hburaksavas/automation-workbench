@@ -33,10 +33,14 @@ public final class LocatorValidator {
                         try {
                             page.navigate(group.getKey());
                             if (options.containsKey("flow")) DiscoveryRunner.runFlow(page, Path.of(options.get("flow")), cancelled);
+                            // A login flow usually ends on another page; the session stays in this context.
+                            boolean reopened = options.containsKey("flow") && !RegistrySuggestions.sameUrl(page.url(), group.getKey(), "");
+                            if (reopened) page.navigate(group.getKey());
                             for (ObjectNode c : group.getValue()) {
                                 if (cancelled.get()) throw new java.util.concurrent.CancellationException();
                                 ObjectNode evidence = ((ArrayNode)c.path("validationEvidence")).addObject();
                                 evidence.put("pass", pass).put("time", Instant.now().toString());
+                                if (reopened) evidence.put("reopenedAfterFlow", true);
                                 try { check(page, c, evidence, group.getKey()); evidence.put("passed", true); }
                                 catch (PlaywrightException | IllegalArgumentException e) {
                                     evidence.put("passed", false).put("reason", e instanceof PlaywrightException ? "Locator could not be resolved within timeout" : e.getMessage());
@@ -58,8 +62,11 @@ public final class LocatorValidator {
         }
         return proposal;
     }
-    private void check(Page page, JsonNode c, ObjectNode evidence, String url) {
+    private static void requireTarget(Page page, String url) {
         if (!RegistrySuggestions.sameUrl(page.url(), url, "")) throw new IllegalArgumentException("Page redirected; target URL differs");
+    }
+    private void check(Page page, JsonNode c, ObjectNode evidence, String url) {
+        requireTarget(page, url);
         Locator locator = page.locator(c.path("after").path("css").asText());
         locator.first().waitFor(new Locator.WaitForOptions().setState(com.microsoft.playwright.options.WaitForSelectorState.ATTACHED));
         int matches = locator.count(); evidence.put("matches", matches);
@@ -67,6 +74,8 @@ public final class LocatorValidator {
         JsonNode actual = JsonFiles.JSON.valueToTree(locator.evaluate("el => window.__testtrDescribe(el)"));
         if (!c.path("name").asText().equals(actual.path("name").asText()) || !c.path("after").path("type").asText().equals(actual.path("type").asText()))
             throw new IllegalArgumentException("Object name or type differs");
+        // A client-side redirect may happen only after the page has loaded.
+        requireTarget(page, url);
         if ("locator-change".equals(c.path("changeKind").asText()) && c.path("before").has("css")) {
             Locator old = page.locator(c.path("before").path("css").asText());
             evidence.put("oldMatches", old.count());

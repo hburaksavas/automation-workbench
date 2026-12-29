@@ -4,11 +4,21 @@
   const candidates = 'input:not([type="hidden"]),button,select,textarea,a[href],[role="button"],[role="textbox"],[role="combobox"],[contenteditable="true"]';
   const attr = (key, value) => `[${key}="${CSS.escape(value)}"]`;
   const unique = selector => { try { return document.querySelectorAll(selector).length === 1; } catch { return false; } };
+  // React useId values such as :r1:, «r1» or _r_1_ depend on render order and change between versions of a page.
+  const generated = id => /:[rR][0-9a-zA-Z]*:|«[rR][0-9a-zA-Z]*»|_[rR]_[0-9a-zA-Z]*_/.test(id);
+  function labelText(label) {
+    if (!label) return '';
+    const copy = label.cloneNode(true);
+    // Options and initial values of a control inside its label are not part of the label.
+    for (const control of copy.querySelectorAll('select,textarea,datalist')) control.remove();
+    return copy.textContent.trim();
+  }
   function describe(el) {
-    const name = el.labels?.[0]?.textContent?.trim() || el.getAttribute('aria-label') ||
+    const id = generated(el.id) ? '' : el.id;
+    const name = labelText(el.labels?.[0]) || el.getAttribute('aria-label') ||
       (el.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ').trim() ||
-      el.getAttribute('placeholder') || (el.matches('button,a,[role="button"]') ? el.textContent.trim() : '') || el.getAttribute('name') || el.id || el.tagName.toLowerCase();
-    const choices = ['data-testid','data-test','data-qa','id','name','aria-label'].filter(a => el.getAttribute(a)).map(a => attr(a, el.getAttribute(a)));
+      el.getAttribute('placeholder') || (el.matches('button,a,[role="button"]') ? el.textContent.trim() : '') || el.getAttribute('name') || id || el.tagName.toLowerCase();
+    const choices = ['data-testid','data-test','data-qa','id','name','aria-label'].filter(a => el.getAttribute(a) && (a !== 'id' || id)).map(a => attr(a, el.getAttribute(a)));
     let css = choices.find(unique), quality = css ? 'attribute' : 'structural';
     if (!css) {
       const parts = []; let node = el;

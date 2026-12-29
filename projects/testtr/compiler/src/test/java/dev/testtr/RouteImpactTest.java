@@ -91,6 +91,41 @@ class RouteImpactTest {
         assertTrue(analyze(JSX, "src/Reports.js").coverageGaps().contains(new ImpactAnalyzer.Gap("Liste", "/users", List.of("src/Reports.js"))));
     }
 
+    @Test void changedChildListLeavesSiblingsAndRedirectParentAlone() throws Exception {
+        String routes = """
+                import { Navigate } from 'react-router-dom';
+                import Login from './Login';
+                import { Users } from './Users';
+                import Reports from './Reports';
+                export const router = createBrowserRouter([
+                  { path: '/login', element: <Login /> },
+                  { path: '/', element: <Users />, children: [
+                    { index: true, element: <Navigate to="/users/1" replace /> },
+                    { path: 'users/:id', element: <Reports /> },
+                    { path: 'settings', element: <Login /> },
+                  ] },
+                ]);
+                """;
+        String added = routes.replace("    { path: 'settings'", "    { path: 'new', element: <Reports /> },\n    { path: 'settings'");
+        file("src/App.jsx", added);
+        var report = analyze(routes, "src/App.jsx");
+        assertEquals(List.of(new ImpactAnalyzer.Gap(null, "/new", List.of("src/App.jsx"))), report.coverageGaps());
+        assertTrue(report.fallbackReasons().stream().allMatch(reason -> reason.contains(": /new (")), report.fallbackReasons().toString());
+        // Removing a sibling is symmetric.
+        file("src/App.jsx", routes);
+        assertEquals(List.of(), analyze(added, "src/App.jsx").coverageGaps());
+        // The layout is covered through its child; its own address only redirects.
+        var layout = analyze(routes, "src/Users.tsx");
+        assertEquals("selected", layout.mode(), layout.fallbackReasons().toString());
+        assertEquals(List.of("Kullanıcı testi"), names(layout));
+        assertEquals(List.of(new ImpactAnalyzer.Gap(null, "/settings", List.of("src/Users.tsx"))), layout.coverageGaps());
+        // A changed redirect has no screen of its own, but it must still widen the selection.
+        file("src/App.jsx", routes.replace("to=\"/users/1\"", "to=\"/settings\""));
+        var redirect = analyze(routes, "src/App.jsx");
+        assertEquals("all", redirect.mode());
+        assertEquals(List.of(), redirect.coverageGaps());
+    }
+
     @Test void removedRouteSelectsItsOldPage() throws Exception {
         file("src/App.jsx", JSX.replace("  <Route path=\"/login\" element={<Login mode=\"a\" />} />\n", "").replace("import Login from './Login';\n", ""));
         var report = analyze(JSX, "src/App.jsx");

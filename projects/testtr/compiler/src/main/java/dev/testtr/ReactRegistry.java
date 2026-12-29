@@ -31,6 +31,11 @@ public final class ReactRegistry {
 
     private static final List<String> LOCATORS = List.of("data-testid", "data-test", "data-qa", "id", "name", "aria-label");
     private static final Set<String> LABELABLE = Set.of("button", "input", "select", "textarea");
+    private static final Set<String> CONTROL_ATTRIBUTES = Set.of("data-testid", "data-test", "data-qa", "id", "href", "to", "name",
+            "label", "placeholder", "checked", "defaultChecked", "defaultValue");
+    private static final Pattern CONTROL_NAME = Pattern.compile(
+            "(?:Button|Link|Field|Input|Select|Checkbox|Radio|Switch|Autocomplete|Combobox|ComboBox|Textarea|TextArea|Picker|Slider|MenuItem)$");
+    private static final Pattern EVENT = Pattern.compile("on[A-Z].*");
     private static final Pattern SOURCE = Pattern.compile("(?i).+\\.(?:[cm]?js|jsx|ts|tsx)");
     private static final Pattern SPACE = Pattern.compile("[\\s\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+");
 
@@ -54,6 +59,7 @@ public final class ReactRegistry {
         if (routing != null) {
             uncertainties.addAll(routing.uncertainties());
             routesWithoutPage.addAll(imports.routes().keySet());
+            routesWithoutPage.removeAll(routing.redirects());
             routing.pages().forEach((page, labels) -> labels.forEach(label -> {
                 routesWithoutPage.remove(label);
                 files.computeIfAbsent(page, key -> new TreeSet<>()).addAll(imports.routes().getOrDefault(label, Map.of()).keySet());
@@ -138,7 +144,7 @@ public final class ReactRegistry {
     /** The same elements that Discovery records in the browser. */
     private static boolean interactive(JsxReader.Node node) throws Skip {
         if (node.component()) {
-            if (List.of("data-testid", "data-test", "data-qa", "id", "onClick", "onChange").stream().anyMatch(node.attributes::containsKey))
+            if (looksInteractive(node))
                 throw new Skip("Özel bileşenin ürettiği HTML kaynaktan bilinemiyor");
             return false;
         }
@@ -154,6 +160,16 @@ public final class ReactRegistry {
         return !(node.tag.equals("input") && literal(node, "type").equalsIgnoreCase("hidden"));
     }
 
+    /** A hint for the report only: it may list a component that turns out to render no control. */
+    private static boolean looksInteractive(JsxReader.Node node) {
+        String name = node.tag.substring(node.tag.lastIndexOf('.') + 1);
+        if (name.equals("Navigate") || name.endsWith("Route")) return false;
+        // React Router's older Switch groups routes; a form switch has no children.
+        if (name.equals("Switch") && !node.children.isEmpty()) return false;
+        return CONTROL_NAME.matcher(name).find()
+                || node.attributes.keySet().stream().anyMatch(key -> CONTROL_ATTRIBUTES.contains(key) || EVENT.matcher(key).matches());
+    }
+
     /** Follows the naming order of Discovery; an unknown earlier source is never replaced by a later one. */
     private static String name(Item item, List<Item> items) throws Skip {
         var node = item.node();
@@ -165,7 +181,7 @@ public final class ReactRegistry {
                 if (other.file().equals(item.file()) && "label".equals(other.node().tag) && id.equals(other.node().attributes.get("htmlFor"))) labels.add(other.node());
             var texts = new LinkedHashSet<String>();
             for (var label : labels) {
-                String text = label.content();
+                String text = label.labelText();
                 if (text == null) throw new Skip("Etiket metni sabit değil");
                 texts.add(clean(text));
             }

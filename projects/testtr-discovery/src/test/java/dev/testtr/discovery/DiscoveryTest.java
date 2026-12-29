@@ -24,6 +24,31 @@ class DiscoveryTest {
             assertTrue(new ObjectMapper().readTree(report.toFile()).path("objects").findValuesAsText("name").contains("Remote"), Files.readString(report));
         }
     }
+    @Test void ignoresGeneratedIdsAndControlTextInsideLabels() throws Exception {
+        try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));
+             BrowserContext context = browser.newContext()) {
+            new DiscoverySession(context, new Recorder(temp.resolve("names.json")));
+            Page page = context.newPage();
+            context.route("http://discovery.test/**", route -> route.fulfill(new Route.FulfillOptions().setContentType("text/html; charset=utf-8").setBody("""
+                <label for="_r_0_">Firma</label><input class="a" id="_r_0_" name="company">
+                <label for=":r1:">Şube</label><input class="b" id=":r1:">
+                <input class="c" id="mui-«r2»-input"><input class="d" id="order_r_total">
+                <label>Tür <select class="e" name="kind"><option>Bireysel</option><option>Kurumsal</option></select></label>
+                <label>Not <textarea class="f" name="note">Eski</textarea></label>
+                """)));
+            page.navigate("http://discovery.test/");
+            java.util.function.Function<String, String> describe = css -> {
+                JsonNode o = JsonFiles.JSON.valueToTree(page.locator(css).evaluate("el => window.__testtrDescribe(el)"));
+                return o.path("name").asText() + "|" + o.path("css").asText() + "|" + o.path("quality").asText();
+            };
+            assertEquals("Firma|[name=\"company\"]|attribute", describe.apply(".a"));
+            assertTrue(describe.apply(".b").startsWith("Şube|") && describe.apply(".b").endsWith("|structural"), describe.apply(".b"));
+            assertTrue(describe.apply(".c").startsWith("input|"), describe.apply(".c"));
+            assertEquals("order_r_total|[id=\"order_r_total\"]|attribute", describe.apply(".d"));
+            assertEquals("Tür|[name=\"kind\"]|attribute", describe.apply(".e"));
+            assertEquals("Not|[name=\"note\"]|attribute", describe.apply(".f"));
+        }
+    }
     @Test void recordsDynamicScreensInteractionsFramesAndNavigationWithoutValues() throws Exception {
         Path output = temp.resolve("report.json");
         try (Playwright pw = Playwright.create(); Browser browser = pw.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true));

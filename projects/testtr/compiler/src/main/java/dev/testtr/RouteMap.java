@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 /** Reads literal React Router definitions. Anything it cannot read exactly becomes an uncertainty. */
 final class RouteMap {
     /** Modules maps an identifier used by the route or its parents to its import specifier. */
-    record Route(String path, boolean index, Map<String, String> modules, String signature) {
+    record Route(String path, boolean index, Map<String, String> modules, String signature, boolean redirect) {
         String key() { return path + (index ? " (index)" : ""); }
     }
     /** The remainder is the source without routes and their imports, so other edits stay visible. */
@@ -29,6 +29,7 @@ final class RouteMap {
     private static final Pattern IDENTIFIER = Pattern.compile("(?<![\\w$.])[\\p{L}_$][\\p{L}\\p{N}_$]*");
     private static final Pattern NAMED = Pattern.compile("^\\s*(['\"]?)([\\p{L}_$][\\p{L}\\p{N}_$]*)\\1\\s*:");
     private static final Pattern METHOD = Pattern.compile("^\\s*(?:async\\s+)?([\\p{L}_$][\\p{L}\\p{N}_$]*)\\s*\\(");
+    private static final Pattern REDIRECT = Pattern.compile("\\belement\\s*[:=]\\s*\\{?\\s*<Navigate\\s[^<>]*/>\\s*[,}]");
     private static final Set<String> CONTENT = Set.of("element", "Component", "component", "lazy");
     private final String label;
     private final String source;
@@ -236,6 +237,8 @@ final class RouteMap {
 
     private void children(String path, boolean index, int start, int end, int from, int to, List<Parent> parents, boolean array) {
         var ranges = new ArrayList<int[]>();
+        // Separators in a child array belong to no route; other content there is reported as uncertain below.
+        List<int[]> own = array ? List.of(new int[]{from, to}) : ranges;
         var nested = new ArrayList<Parent>(parents);
         nested.add(null);
         // The parent's own text must exclude its children, so their positions are collected first.
@@ -244,7 +247,7 @@ final class RouteMap {
         for (int pass = 0; pass < 2; pass++) {
             if (pass == 1) {
                 routes.subList(before, routes.size()).clear();
-                nested.set(nested.size() - 1, new Parent(path, without(source, start, end, ranges)));
+                nested.set(nested.size() - 1, new Parent(path, without(source, start, end, own)));
             } else nested.set(nested.size() - 1, new Parent(path, ""));
             for (int i = from; i < to; ) {
                 int stop = route(i, to, nested);
@@ -258,7 +261,7 @@ final class RouteMap {
         String rest = without(masked, from, to, ranges);
         if (array ? !rest.replace(",", "").isBlank() : Pattern.compile("(?<!=)\\{\\s*(?:\\.\\.\\.\\s*)?[\\p{L}_$][\\w$.]*\\s*(?:\\([^)]*\\))?\\s*}").matcher(rest).find())
             uncertain("alt route listesi sabit değil");
-        finish(path, index, start, end, ranges, parents);
+        finish(path, index, start, end, own, parents);
         routes.addAll(pending);
     }
 
@@ -271,7 +274,8 @@ final class RouteMap {
             text.append(parent.text()).append('\n');
         }
         full = join(full, path);
-        text.append(without(source, start, end, children));
+        String own = without(source, start, end, children);
+        text.append(own);
         if (full.contains("?")) uncertain("isteğe bağlı route bölümü desteklenmiyor");
         var modules = new TreeMap<String, String>();
         String definition = RouteMap.maskOnly(text.toString());
@@ -284,7 +288,8 @@ final class RouteMap {
         }
         var dynamic = DYNAMIC.matcher(text);
         while (dynamic.find()) modules.put("import(" + dynamic.group(2) + ")", dynamic.group(2));
-        routes.add(new Route("/" + full, index, modules, text.toString().replaceAll("\\s+", " ") + modules));
+        routes.add(new Route("/" + full, index, modules, text.toString().replaceAll("\\s+", " ") + modules,
+                bindings.getOrDefault("Navigate", "").startsWith("react-router") && REDIRECT.matcher(own).find()));
     }
 
     private static String maskOnly(String text) { return new RouteMap("", text).masked; }

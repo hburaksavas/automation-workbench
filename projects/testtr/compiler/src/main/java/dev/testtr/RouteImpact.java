@@ -13,12 +13,14 @@ import java.util.Set;
 
 /** Connects Registry pages to React routes and compares route files with the base revision. */
 final class RouteImpact {
-    record Hit(String page, String route, String reason, boolean removed) {}
+    /** Gap tells whether a missing scenario for this hit should be listed as a coverage gap. */
+    record Hit(String page, String route, String reason, boolean gap) {}
     private record Changed(String file, String route, boolean removed, Set<String> pages) {}
     private final Map<String, Set<String>> pages = new LinkedHashMap<>();
     private final Map<String, Set<String>> labels = new LinkedHashMap<>();
     private final List<ImportGraph.Entry> entries = new ArrayList<>();
     private final Set<String> uncertainties = new LinkedHashSet<>();
+    private final Set<String> redirects = new LinkedHashSet<>();
     private final Set<String> files = new LinkedHashSet<>();
     private final List<Changed> changes = new ArrayList<>();
 
@@ -26,6 +28,8 @@ final class RouteImpact {
     Set<String> uncertainties() { return uncertainties; }
     /** Page names with the labels of the routes that open them. */
     Map<String, Set<String>> pages() { return pages; }
+    /** Addresses that only forward to another route, so they have no screen to test. */
+    Set<String> redirects() { return redirects; }
     boolean explains(String change) { return files.contains(change); }
 
     static RouteImpact read(Path root, JsonNode config, ObjectRegistry registry, List<String> changed,
@@ -70,6 +74,12 @@ final class RouteImpact {
             newKeys.retainAll(oldKeys);
             if (!List.copyOf(oldKeys).equals(List.copyOf(newKeys))) result.uncertainties.add("Route sırası değişti: " + file);
         }
+        for (var route : current) {
+            var same = current.stream().filter(other -> other.path().equals(route.path())).toList();
+            // An index route, when present, decides what the parent's address shows.
+            var shown = same.stream().anyMatch(RouteMap.Route::index) ? same.stream().filter(RouteMap.Route::index).toList() : same;
+            if (shown.stream().allMatch(RouteMap.Route::redirect)) result.redirects.add(label(route));
+        }
         String basename = options.path("basename").asText("");
         var affected = new LinkedHashMap<String, Set<RouteMap.Route>>();
         registry.snapshot().fields().forEachRemaining(page -> {
@@ -105,15 +115,15 @@ final class RouteImpact {
         for (Changed item : changes) {
             if (!item.file().equals(change)) continue;
             String reason = "Route değişikliği: " + item.route();
-            if (item.pages().isEmpty()) result.add(new Hit(null, item.route(), reason, item.removed()));
-            for (String page : item.pages()) result.add(new Hit(page, item.route(), reason, item.removed()));
+            if (item.pages().isEmpty()) result.add(new Hit(null, item.route(), reason, !item.removed() && !redirects.contains(item.route())));
+            for (String page : item.pages()) result.add(new Hit(page, item.route(), reason, !item.removed()));
         }
         dependencies.forEach((label, files) -> {
             String chain = files.get(change);
             if (chain == null) return;
             var names = labels.getOrDefault(label, Set.of());
-            if (names.isEmpty()) result.add(new Hit(null, label, "Route bağımlılığı: " + chain, false));
-            for (String page : names) result.add(new Hit(page, label, "Route bağımlılığı: " + chain, false));
+            if (names.isEmpty()) result.add(new Hit(null, label, "Route bağımlılığı: " + chain, !redirects.contains(label)));
+            for (String page : names) result.add(new Hit(page, label, "Route bağımlılığı: " + chain, true));
         });
         return List.copyOf(result);
     }

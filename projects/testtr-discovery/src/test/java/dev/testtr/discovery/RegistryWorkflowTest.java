@@ -8,6 +8,44 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RegistryWorkflowTest {
     @TempDir Path temp;
+    @Test void validatesPagesBehindLoginAfterTheFlowLandsElsewhere() throws Exception {
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            // The guard and the redirect after login run in the page, as in a single-page application.
+            String body = "<!doctype html><meta charset=utf-8>" + (path.equals("/login")
+                    ? "<button id=enter onclick=\"sessionStorage.user=1;location.href='/home'\">Gir</button>"
+                    : "<script>if(!sessionStorage.user)location.replace('/login')</script><button id=" + path.substring(1) + ">Kaydet</button>");
+            byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var out = exchange.getResponseBody()) { out.write(bytes); }
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            var document = JsonFiles.JSON.createObjectNode(); var pages = document.putObject("pages");
+            var objects = JsonFiles.JSON.createObjectNode(); var list = objects.putArray("objects");
+            for (String name : new String[]{"home", "form"}) {
+                pages.putObject(name).put("url", base + "/" + name).putObject("objects");
+                list.addObject().put("name", "Kaydet").put("css", "[id=\"" + name + "\"]").put("type", "button").put("quality", "attribute")
+                        .put("matches", 1).put("mainFrame", true).put("url", base + "/" + name);
+            }
+            Path registry = temp.resolve("r.json"), report = temp.resolve("d.json"), proposal = temp.resolve("p.json"), flow = temp.resolve("f.json");
+            JsonFiles.write(registry, document); JsonFiles.write(report, objects);
+            Files.writeString(flow, "[{\"action\":\"click\",\"css\":\"#enter\"},{\"action\":\"waitFor\",\"css\":\"#home\"}]");
+            Main.main(new String[]{"suggest-registry", "--discovery", report.toString(), "--registry", registry.toString(), "--output", proposal.toString()});
+            Main.main(new String[]{"validate-registry", "--proposal", proposal.toString(), "--output", temp.resolve("without.json").toString()});
+            for (JsonNode c : JsonFiles.read(temp.resolve("without.json")).path("candidates")) assertEquals("failed", c.path("validation").asText());
+            Main.main(new String[]{"validate-registry", "--proposal", proposal.toString(), "--flow", flow.toString(), "--output", temp.resolve("with.json").toString()});
+            JsonNode candidates = JsonFiles.read(temp.resolve("with.json")).path("candidates");
+            assertEquals(2, candidates.size());
+            for (JsonNode c : candidates) {
+                assertEquals("passed", c.path("validation").asText(), c.toPrettyString());
+                assertEquals(c.path("pageName").asText().equals("form"), c.path("validationEvidence").path(0).path("reopenedAfterFlow").asBoolean());
+            }
+        } finally { server.stop(0); }
+    }
     @Test void cliDiscoversValidatesAndAppliesOnlyAcceptedCandidate() throws Exception {
         Path page = temp.resolve("page.html");
         Files.writeString(page,"<meta charset=utf-8><button id='save'>Kaydet</button><label for='no'>Müşteri No</label><input id='no'>");
