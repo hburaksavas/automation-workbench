@@ -95,7 +95,8 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as directory:
     code, events, rows, cleanups = run()
     assert code == 1 and events[0][1] != first, events
     assert [(r["data"], r["cleanup"]) for r in cleanups] == [("Yetkili kullanıcı", "passed"), ("Deneme ortamı", "failed")], cleanups
-    assert failures() == ["A.testtr:2"], failures()
+    # The failure names the scenario that asked first; Surefire does not fix the class order on every system.
+    assert failures() in (["A.testtr:2"], ["B.testtr:2"]), failures()
     (module / "fail-cleanup").unlink()
 
     # A failed preparation is not repeated: both scenarios fail and the partial data is still cleaned.
