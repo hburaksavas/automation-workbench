@@ -64,7 +64,9 @@ uygulamanızın gösterdiği metinleri içerebilir; bu alanlarda genel kişisel 
 maskelemesi yapılmaz.
 
 Adlandırma sırası: label → aria-label → aria-labelledby → placeholder → düğme/link
-metni → name → id → HTML türü. Locator için tekil data-testid/data-test/data-qa,
+metni → name → id → HTML türü. Label içindeki liste seçenekleri ve metin alanı
+içeriği ada katılmaz. React'in ürettiği geçici id'ler (`:r1:`, `«r1»`, `_r_1_`)
+ad veya locator olarak kullanılmaz. Locator için tekil data-testid/data-test/data-qa,
 id, name veya aria-label denenir. Tekillik bulunamazsa yapısal CSS üretilir;
 `quality: structural` kayıtları bakım açısından incelenmelidir. `attribute` da
 yeniden açılışlar arasında kararlılık garantisi değildir.
@@ -132,7 +134,11 @@ java -jar target/testtr-discovery-0.1.0-SNAPSHOT.jar validate-registry --proposa
 
 Varsayılan Chromium ve headless modudur; `--browser`, `--channel`, `--connect`,
 `--cdp` ve `--headless` seçenekleri kullanılabilir. Giriş/modal hazırlığı için
-`--flow examples/customer-flow.json` eklenebilir. Akış **her URL için iki kez**
+`--flow examples/customer-flow.json` eklenebilir. Akış başka bir sayfada biterse hedef URL aynı context'te
+yeniden açılır; böylece girişten sonra başka sayfaya yönlenen uygulamalarda da hedef
+sayfa doğrulanır. Giriş akışını, girişin tamamlandığını gösteren bir öğe için
+`waitFor` ile bitirin. Oturumu yalnızca bellekte tutan uygulamalarda yeniden açma
+oturumu kaybettirir. Akış **her URL için iki kez**
 çalışır; buna uygun tekrar çalıştırılabilir test verisi kullanın. Giriş oturumu
 devralınmaz. İnceleme gereken adaylar doğrulanmaz; başarısız kayıtların kanıtı
 JSON'da, özeti HTML'de kalır. Bu doğrulama locator'ın gelecekte değişmeyeceğini

@@ -24,12 +24,18 @@ final class JsxReader {
         boolean component() { return tag != null && !tag.isEmpty() && (Character.isUpperCase(tag.charAt(0)) || tag.indexOf('.') >= 0); }
 
         /** Text as the browser's textContent would hold it, or null when it cannot be known. */
-        String content() {
+        String content() { return content(Set.of()); }
+
+        /** Text of a label without the options or initial value of the controls inside it. */
+        String labelText() { return content(CONTROLS); }
+
+        private String content(Set<String> ignored) {
             if (tag == null) return text;
+            if (ignored.contains(tag)) return "";
             if (component() || spread || attributes.containsKey("dangerouslySetInnerHTML") || attributes.containsKey("children")) return null;
             var result = new StringBuilder();
             for (Node child : children) {
-                String value = child.content();
+                String value = child.content(ignored);
                 if (value == null) return null;
                 result.append(value);
             }
@@ -41,6 +47,7 @@ final class JsxReader {
         Unreadable() { super(null, null, false, false); }
     }
 
+    private static final Set<String> CONTROLS = Set.of("select", "textarea", "datalist");
     private static final Set<String> OPERATORS = Set.of("return", "case", "default", "else", "do", "in", "of", "typeof",
             "void", "delete", "new", "await", "yield", "instanceof", "throw", "extends");
     private static final Pattern STRING = Pattern.compile("(?s)\\s*(?:'([^'\\\\\\n]*)'|\"([^\"\\\\\\n]*)\"|`([^`\\\\$]*)`)\\s*");

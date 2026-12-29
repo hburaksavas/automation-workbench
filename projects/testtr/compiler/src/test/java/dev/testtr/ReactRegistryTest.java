@@ -55,7 +55,7 @@ class ReactRegistryTest {
                 """);
         assertEquals("""
                 Müşteri No|[id="no"]|input|1
-                Şehir Ankara|[data-testid="\\31 \\ il"]|select|1
+                Şehir|[data-testid="\\31 \\ il"]|select|1
                 Onay|[name="onay"]|checkbox|1
                 Kaydet & Çık|[data-testid="kaydet"]|button|1
                 Geri|[id="link"]|text|1
@@ -84,6 +84,29 @@ class ReactRegistryTest {
                 """);
         assertEquals("", text(report));
         assertEquals(8, report.skipped().size(), report.skipped().toString());
+    }
+
+    @Test void labelNameExcludesOptionsOfTheControlInside() throws Exception {
+        var report = find("""
+                export default () => <>
+                  <label>Tür <select name="tur">{types.map(t => <option key={t}>{t}</option>)}</select></label>
+                  <label>Not <textarea name="not">Eski</textarea> (isteğe bağlı)</label>
+                  <label><select name="yil" aria-label="Yıl"><option>2026</option></select></label>
+                </>;
+                """);
+        assertEquals("Tür|[name=\"tur\"]|select|1\nNot (isteğe bağlı)|[name=\"not\"]|input|1\nYıl|[name=\"yil\"]|select|1", text(report));
+    }
+
+    @Test void reportsComponentsThatLookInteractive() throws Exception {
+        var report = find("""
+                export default () => <Card title="Form">
+                  <TextField label="Ad" /><FormControlLabel control={<Switch />} label="Bildirim" />
+                  <NavLink to="/a">A</NavLink><UI.Button>Kaydet</UI.Button><Tabs onSelect={open} />
+                  <Icon /><Navigate to="/b" /><Switch><Route path="/x" /></Switch>
+                </Card>;
+                """);
+        assertEquals(List.of("TextField", "FormControlLabel", "Switch", "NavLink", "UI.Button", "Tabs"),
+                report.skipped().stream().map(ReactRegistry.Skipped::element).toList());
     }
 
     @Test void marksRepeatedLocatorsAndPrefersAUniqueOne() throws Exception {

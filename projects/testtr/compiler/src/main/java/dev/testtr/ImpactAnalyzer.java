@@ -126,7 +126,7 @@ public final class ImpactAnalyzer {
                 routed |= covered;
                 if (covered) continue;
                 uncovered.add("Etkilenen route'un mevcut senaryosu yok: " + hit.route() + " (" + change + ")");
-                if (!hit.removed()) gaps.computeIfAbsent(java.util.Arrays.asList(hit.page(), hit.route()), key -> new LinkedHashSet<>()).add(change);
+                if (hit.gap()) gaps.computeIfAbsent(java.util.Arrays.asList(hit.page(), hit.route()), key -> new LinkedHashSet<>()).add(change);
             }
             // Other scenarios cannot cover a missing route; widen only when nothing tests this change.
             if (!routed) broadReasons.addAll(uncovered);

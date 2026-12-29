@@ -175,6 +175,8 @@ Seçilen testlerin koşumu eklendi: tek test modülünde `testtr:select test`, g
 
 Tek komutlu akış eklendi: `change_flow.py`, değişikliği ortak atayla karşılaştırır, seçilen senaryoları çalıştırır ve her kapsam boşluğu için sıradaki eksiği (Registry sayfası, obje, gereksinim) veya taslak üretimine hazır olduğunu raporlar. Model çağırmaz. 28 Aralık 2026'da Windows'ta küçük bir Git/Maven projesinde gerçek tarayıcıyla doğrulandı.
 
+29 Aralık 2026'da Windows'ta Vite, TypeScript, React Router ve Material UI kullanan, girişle korunan beş sayfalık bir deneme uygulamasında sınandı. On iki değişikliğin hiçbirinde gerekli senaryo kaçmadı. Bulunan beş sorun düzeltildi: girişten sonra başka sayfada kalan Registry doğrulaması, React'in ürettiği geçici id'nin locator olarak önerilmesi, route eklenince kardeş route'ların değişmiş sayılması, bazı özel bileşenlerin raporlanmadan atlanması ve liste seçeneklerinin obje adına karışması. Düzeltmeden sonra kaynaktan çıkan sekiz adayın sekizi de giriş akışıyla doğrulandı. Uygulama bu deneme için yazıldı; dış bir projede deneme bekliyor.
+
 - [ ] React diff'i ile route, bileşen, Registry ve mevcut testler arasındaki bağlantıları çıkar. Önce ilgili testleri çalıştır, kapsam boşluğu varsa Faz 4'ü tetikle. Etki belirsizse daha geniş test kümesine dön.
 - [x] React kaynağından ve canlı UI'dan Registry adayları çıkar. Locator'ı hedef sayfa ve kapsamda tarayıcıyla doğrula. İlk aşamada değişikliği diff olarak sun.
 

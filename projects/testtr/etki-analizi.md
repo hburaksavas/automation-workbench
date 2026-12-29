@@ -77,7 +77,7 @@ Route dosyası değişirse temel revizyondaki haliyle karşılaştırılır. Yal
 
 ### Kapsam boşlukları
 
-Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz. [Tek komutla değişiklik koşumu](#tek-komutla-değişiklik-koşumu) her boşluk için eksik olan girdiyi de gösterir.
+Rapordaki `coverageGaps`, değişiklikten etkilenen fakat senaryosu olmayan sayfa ve route'ları dosyalarıyla listeler. Registry'de sayfası bulunmayan route için `page` değeri `null` olur. Değişikliği karşılayan başka bir route senaryosu varsa yalnızca o seçilir ve boşluk ayrıca raporlanır; hiç yoksa geniş seçim yapılır. Yalnızca `<Navigate>` ile başka adrese yönlendiren route test edilecek bir ekran olmadığından boşluk sayılmaz; değişirse seçim yine genişler. Liste [AI taslak üretimine](ai-taslaklar.md) hangi gereksinimlerin ele alınacağını seçmek için kullanılabilir. Taslak üretimi kendiliğinden başlatılmaz. [Tek komutla değişiklik koşumu](#tek-komutla-değişiklik-koşumu) her boşluk için eksik olan girdiyi de gösterir.
 
 ## React kaynağından Registry adayı
 
@@ -96,13 +96,13 @@ java -jar testtr-discovery-0.1.0-SNAPSHOT.jar validate-registry --proposal targe
 
 Aynı tarama MCP'de `find_react_candidates` aracıyla, VS Code'da **TestTR: React kaynağında Registry adayı bul** komutuyla da yapılabilir.
 
-Kabul ettiklerini `apply-registry` ile ayrı bir snapshot'a aktar. Kaynakta görülmek tarayıcı kanıtı değildir; doğrulanmamış aday uygulanamaz. Yalnızca bir etkileşimden sonra görünen objeler için `validate-registry` komutuna `--flow` ver.
+Kabul ettiklerini `apply-registry` ile ayrı bir snapshot'a aktar. Kaynakta görülmek tarayıcı kanıtı değildir; doğrulanmamış aday uygulanamaz. Yalnızca bir etkileşimden sonra görünen objeler ve giriş gerektiren sayfalar için `validate-registry` komutuna `--flow` ver.
 
 Adlar ve CSS, Discovery'nin sırasıyla ve yalnızca sabit değerlerden üretilir. Bilinemeyen bir değer varsa tahmin yürütülmez:
 
 | Alan | İçerik |
 |---|---|
-| `skipped` | Çeviri fonksiyonu gibi sabit olmayan ad, `{...props}`, sabit locator özelliği bulunmayan öğe veya HTML'i bilinmeyen özel bileşen (`<Button>`); dosya, satır ve gerekçesiyle |
+| `skipped` | Çeviri fonksiyonu gibi sabit olmayan ad, `{...props}`, sabit locator özelliği bulunmayan öğe veya HTML'i bilinmeyen, adı ya da özellikleri form kontrolü, düğme veya bağlantıya benzeyen özel bileşen (`<Button>`, `<TextField>`, `<Link>`); dosya, satır ve gerekçesiyle |
 | `pagesWithoutSource` | Kaynağında öğe bulunamayan Registry sayfaları |
 | `routesWithoutPage` | Registry'de sayfası olmayan route'lar. Aday için önce sayfayı adresi ve boş `objects` nesnesiyle Registry'ye ekle |
 | `uncertainties` | Çözülemeyen import, route veya JSX bölümleri |
