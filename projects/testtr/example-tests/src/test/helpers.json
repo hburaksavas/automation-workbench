@@ -10,5 +10,18 @@
     "method": "dev.testtr.FixtureHelpers.cleanup",
     "inputs": {},
     "result": "void"
+  },
+  "Deneme kullanıcısı aç": {
+    "method": "dev.testtr.FixtureHelpers.createUser",
+    "inputs": {},
+    "result": "text",
+    "provides": {"Yetkili kullanıcı": {}},
+    "scope": "run",
+    "cleanup": "Deneme kullanıcısını sil"
+  },
+  "Deneme kullanıcısını sil": {
+    "method": "dev.testtr.FixtureHelpers.deleteUser",
+    "inputs": {},
+    "result": "void"
   }
 }

@@ -1,0 +1,12 @@
+Senaryo: "Ortak kullanıcı ile giriş alanı doldurulur".
+  "Yetkili kullanıcı" verisi gereklidir ve "Kullanıcı" değişkenine alınır.
+  "Giriş" sayfası açılır.
+  "Kullanıcı Adı" alanına "Kullanıcı" değişkeninin değeri yazılır.
+  "Kullanıcı Adı" alanının değeri "Kullanıcı" değişkeninin değeri olmalıdır.
+Senaryo sonu.
+
+Senaryo: "Aynı kullanıcı ikinci senaryoda paylaşılır".
+  "Yetkili kullanıcı" verisi gereklidir.
+  "Giriş" sayfası açılır.
+  "Kullanıcı Adı" görünür olmalıdır.
+Senaryo sonu.

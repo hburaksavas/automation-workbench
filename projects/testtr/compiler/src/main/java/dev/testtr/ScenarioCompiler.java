@@ -14,7 +14,11 @@ import java.util.regex.Pattern;
 public final class ScenarioCompiler {
     public enum Target { SELENIDE, PLAYWRIGHT, SELENIUM }
     public record Input(String value, boolean reference) {}
-    public record HelperCall(String method, Map<String, Input> inputs, String result, boolean secret) {}
+    public record HelperCall(String method, Map<String, Input> inputs, String result, boolean secret, boolean returnsValue) {
+        public HelperCall(String method, Map<String, Input> inputs, String result, boolean secret) {
+            this(method, inputs, result, secret, !result.isEmpty());
+        }
+    }
     public record Step(int line, String operation, String selector, String value, String location,
                        boolean reference, HelperCall helper) {
         public Step(int line, String operation, String selector, String value, String location) {
@@ -267,8 +271,10 @@ public final class ScenarioCompiler {
         if (!METHOD.matcher(cleanupMethod).matches() || !cleaner.path("inputs").isObject()
                 || !cleaner.path("inputs").isEmpty() || !cleaner.path("result").asText("void").equals("void"))
             throw error(location, "Veri için girdisiz ve sonuçsuz bir temizlik işlemi kayıtlı olmalıdır: " + provider);
-        return new Step(line, "data", need, cleanupMethod, location, false,
-                new HelperCall(helper.path("method").asText(), java.util.Collections.unmodifiableMap(constants), result, type.equals("secret")));
+        String scope = helper.path("scope").asText("scenario");
+        if (!List.of("scenario", "run").contains(scope)) throw error(location, "Veri kapsamı scenario veya run olmalıdır: " + provider);
+        return new Step(line, scope.equals("run") ? "runData" : "data", need, cleanupMethod, location, false,
+                new HelperCall(helper.path("method").asText(), java.util.Collections.unmodifiableMap(constants), result, type.equals("secret"), !type.equals("void")));
     }
 
     private IllegalArgumentException error(String location, String message) {
@@ -322,6 +328,8 @@ public final class ScenarioCompiler {
             throw new IllegalArgumentException(exception);
         }
         StringBuilder code = new StringBuilder("package dev.testtr.generated;\n\n")
+                .append(scenario.steps().stream().anyMatch(step -> step.operation().equals("runData"))
+                        ? "@org.junit.jupiter.api.extension.ExtendWith(dev.testtr.runtime.RunDataExtension.class)\n" : "")
                 .append("public class ").append(className).append(" {\n")
                 .append("    @org.junit.jupiter.api.Test\n")
                 .append("    @org.junit.jupiter.api.DisplayName(").append(quote(scenario.name())).append(")\n")
@@ -414,6 +422,19 @@ public final class ScenarioCompiler {
         return helper.secret() ? "context.markSensitive(); " + code : code;
     }
 
+    /** Prepared by the first scenario that needs it and cleaned after the last scenario of the run. */
+    private String runData(Step step) {
+        HelperCall helper = step.helper();
+        List<String> entries = new ArrayList<>();
+        helper.inputs().forEach((name, input) -> entries.add("java.util.Map.entry(" + quote(name) + ", " + quote(input.value()) + ")"));
+        String call = helper.method() + "(run, java.util.Map.ofEntries(" + String.join(", ", entries) + "))";
+        String data = "dev.testtr.runtime.RunData.require(" + quote(asciiJson(step.selector())) + ", " + quote(step.location()) + ", " + helper.secret()
+                + ", run -> " + (helper.returnsValue() ? call : "{ " + call + "; return null; }")
+                + ", run -> " + step.value() + "(run, java.util.Map.of()))";
+        String code = helper.result().isEmpty() ? data + ";" : "context.put(" + quote(helper.result()) + ", " + data + ", " + helper.secret() + ");";
+        return helper.secret() ? "context.markSensitive(); " + code : code;
+    }
+
     /** Evidence lines must survive any console encoding. */
     private String asciiJson(String value) {
         StringBuilder text = new StringBuilder();
@@ -429,6 +450,7 @@ public final class ScenarioCompiler {
         if (step.operation().equals("data"))
             return "context.requireData(" + quote(asciiJson(step.selector())) + ", " + quote(step.location()) + ", () -> "
                     + step.value() + "(context, java.util.Map.of()));\n" + helperCall(step.helper()) + "\ncontext.dataReady();";
+        if (step.operation().equals("runData")) return runData(step);
         if (step.operation().equals("helper")) return helperCall(step.helper());
         String contract = "dev.testtr.runtime.UiContract";
         String url = contract + ".resolveUrl(System.getProperty(\"testtr.baseUrl\", \"\"), " + value + ")";

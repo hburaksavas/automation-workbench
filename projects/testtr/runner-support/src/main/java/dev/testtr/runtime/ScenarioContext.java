@@ -8,7 +8,11 @@ import java.util.function.Function;
 /** A fresh instance belongs to exactly one scenario, including its cleanup. */
 public final class ScenarioContext {
     private record Value(String text, boolean secret) {}
+    private static final String PROCESS_SCOPE = UUID.randomUUID().toString();
     private final String runId = UUID.randomUUID().toString();
+    private final String scopeId = scope();
+    private String dataScope = "scenario";
+    private final java.util.List<String> dataEvidence = new java.util.ArrayList<>();
     private final Map<String, Value> values = new HashMap<>();
     private final Function<String, String> settings;
     private final Function<String, String> secrets;
@@ -41,9 +45,23 @@ public final class ScenarioContext {
         this.secrets = secrets;
     }
 
+    /** Unique to this scenario or, in a run data operation, to the shared data of this run. */
     public String runId() { return runId; }
+    /** The same in every scenario of a run; -Dtesttr.runScope lets CI choose it to find leftovers of killed runs. */
+    public String scopeId() { return scopeId; }
+    private static String scope() {
+        String value = System.getProperty("testtr.runScope", "");
+        if (value.isEmpty()) return PROCESS_SCOPE;
+        if (!value.matches("[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")) throw new IllegalArgumentException("testtr.runScope geçersiz: harf, rakam, nokta, alt çizgi ve tire içeren en çok 100 karakter olmalıdır.");
+        return value;
+    }
+    static ScenarioContext forRunData() {
+        var context = new ScenarioContext();
+        context.dataScope = "run";
+        return context;
+    }
     public void reportCleanup(String status) {
-        System.out.printf("TESTTR_RUN {\"runId\":\"%s\",\"cleanupStatus\":\"%s\"}%n", runId, status);
+        System.out.printf("TESTTR_RUN {\"runId\":\"%s\",\"scopeId\":\"%s\",\"cleanupStatus\":\"%s\"}%n", runId, scopeId, status);
     }
 
     /** Registers cleanup before preparation starts, so partially created data is also cleaned. */
@@ -67,12 +85,16 @@ public final class ScenarioContext {
                 if (first == null) first = failure;
                 else first.addSuppressed(failure);
             }
-            System.out.printf("TESTTR_DATA {\"runId\":\"%s\",\"data\":%s,\"preparation\":\"%s\",\"cleanup\":\"%s\"}%n",
-                    runId, item.name, item.ready ? "passed" : "failed", status);
+            String evidence = String.format("{\"runId\":\"%s\",\"scopeId\":\"%s\",\"scope\":\"%s\",\"data\":%s,\"preparation\":\"%s\",\"cleanup\":\"%s\"}",
+                    runId, scopeId, dataScope, item.name, item.ready ? "passed" : "failed", status);
+            System.out.println("TESTTR_DATA " + evidence);
+            dataEvidence.add(evidence);
         }
         if (first instanceof RuntimeException failure) throw failure;
         if (first instanceof AssertionError failure) throw failure;
     }
+
+    java.util.List<String> dataEvidence() { return dataEvidence; }
 
     public void markSensitive() { sensitive = true; }
 

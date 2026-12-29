@@ -98,7 +98,7 @@ Ayarlar Java sistem özelliklerinden, sırlar ortam değişkenlerinden koşum an
 
 Her senaryoya ayrı `ScenarioContext` oluşturulur. Hazırlık, senaryo ve temizlik aynı koşum kimliğini kullanır. Temizlik hazırlığın kısmen tamamlanmış olabileceğini dikkate almalıdır.
 
-Senaryo yürütme aşamasına girildiğinde Surefire XML raporuna ayrıca `TESTTR_RUN ` önekli bir JSON kaydı yazılır. `runId` yardımcı işlemlerin kullandığı koşum kimliğidir. `cleanupStatus`, temizlik tamamlandıysa `passed`, hata verdiyse `failed`, çalıştırılacak temizlik adımı yoksa `not_defined` değerini alır. Tarayıcı kurulumu yürütme aşamasından önce hata verirse bu kayıt oluşmaz.
+Senaryo yürütme aşamasına girildiğinde Surefire XML raporuna ayrıca `TESTTR_RUN ` önekli bir JSON kaydı yazılır. `runId` yardımcı işlemlerin kullandığı koşum kimliğidir. `scopeId` aynı koşumun bütün senaryolarında ortaktır. `cleanupStatus`, temizlik tamamlandıysa `passed`, hata verdiyse `failed`, çalıştırılacak temizlik adımı yoksa `not_defined` değerini alır. Tarayıcı kurulumu yürütme aşamasından önce hata verirse bu kayıt oluşmaz.
 
 Playwright kabul kontrolünde senaryo ve temizlik doğrulamaları birlikte başarısız olduğunda rapor birincil hatayı ve `Suppressed` temizlik hatasını ayrı gösterdi. Aynı raporda koşum kimliği ve `cleanupStatus: failed` doğrulandı.
 
@@ -160,7 +160,35 @@ Derleyici veriyi sağlayan kaydı seçer. Kayıt yoksa veya birden fazlaysa Tür
 
 Her ihtiyaç için JUnit raporuna `TESTTR_DATA ` önekli bir kayıt yazılır. `preparation` ve `cleanup` alanları `passed` veya `failed` olur; veri değeri yazılmaz. Test süreci zorla sonlandırılırsa temizlik çalışmaz ve kayıt oluşmaz. AI taslakları bu adımı henüz kullanamaz.
 
-`veri-ihtiyaci.testtr` bu kullanımı gösterir. `veri.testtr` örneği veriyi yardımcı işlemle üretir, alan üzerinden geri okur ve koşum kimliğiyle temizler. `sir.testtr` ortamdan alınan parolayı ortak adıma aktarır.
+### Koşum boyunca paylaşılan ortam ve kullanıcı
+
+Deneme ortamı veya kullanıcı gibi pahalı hazırlıklar her senaryoda yinelenmek zorunda değildir. Veriyi sağlayan `helpers.json` kaydına `"scope": "run"` eklemek yeterlidir; senaryodaki cümle değişmez:
+
+```json
+"Deneme kullanıcısı aç": {
+  "method": "dev.testtr.FixtureHelpers.createUser",
+  "inputs": {},
+  "result": "text",
+  "provides": {"Yetkili kullanıcı": {}},
+  "scope": "run",
+  "cleanup": "Deneme kullanıcısını sil"
+}
+```
+
+- İhtiyacı belirten ilk senaryo veriyi hazırlar, diğerleri aynı sonucu kullanır. İhtiyaç duyan senaryo çalışmazsa hazırlık da çalışmaz.
+- Hazırlık başarısız olursa yinelenmez; ihtiyaç duyan her senaryo kendi satırında başarısız olur.
+- Temizlik, son senaryodan sonra ters sırayla bir kez çalışır. Hatası Maven koşumunu başarısız yapar ve `TEST-JUnit Jupiter.xml` raporunda, veriyi ilk isteyen Türkçe satırla görünür.
+- Metotlara verilen `ScenarioContext` koşuma aittir: `runId()` bu ortak veriye özeldir, senaryonun değişkenleri görünmez.
+- Senaryolar bu veriyi değiştirmemelidir. Değişecek veri için varsayılan `"scope": "scenario"` kullanılır. Kapsam yalnızca `verisi gereklidir` adımını etkiler, açık yardımcı işlem çağrısını etkilemez.
+- Hazırlık her test sürecinde ayrıdır. Surefire `forkCount` veya `reuseForks` ile birden fazla süreç açarsa her süreç kendi verisini hazırlayıp temizler. Surefire yeniden denemeleri de yeni hazırlık başlatır.
+
+Kullanıcının parolası `helpers.json` içine yazılmaz. Yardımcı işlem kullanıcıyı ortam değişkenindeki sırla açabilir; senaryo aynı sırrı kendi adımıyla okur.
+
+Her senaryonun JUnit raporu, kullandığı ortak veriyi `"scope":"run"` alanlı `TESTTR_DATA` kaydıyla gösterir. Koşum sonundaki temizlik sonucu ayrıca `target/testtr-run/<runId>.jsonl` dosyasına yazılır.
+
+`ScenarioContext.scopeId()` bütün koşumun kimliğidir. Varsayılanı her test süreci için rastgeledir; CI'da `-Dtesttr.runScope=ci-1234` ile belirlenebilir. Harf, rakam, nokta, alt çizgi ve tire içerebilir. Yardımcı işlemler veriyi bu kimlikle etiketlerse zorla kapatılan bir koşumun artıkları sonradan bulunabilir. TestTR bu artıkları kendiliğinden silmez.
+
+`ortak-kullanici.testtr` paylaşılan kullanıcıyı, `veri-ihtiyaci.testtr` senaryoya özel veriyi gösterir. `veri.testtr` örneği veriyi yardımcı işlemle üretir, alan üzerinden geri okur ve koşum kimliğiyle temizler. `sir.testtr` ortamdan alınan parolayı ortak adıma aktarır.
 
 ## Doğrulama
 
