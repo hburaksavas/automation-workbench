@@ -242,6 +242,24 @@ public final class ScenarioCompiler {
         return new Scenario(name, List.copyOf(steps), List.copyOf(cleanup), requirement);
     }
 
+    /** A need that scenarios can state; value is none, text or secret. Holds no method, input or cleanup detail. */
+    public record DataNeed(String name, String value, String valueDescription, String scope) {}
+
+    /** Needs with one valid provider. An unusable record is left out here and explained when a scenario states it. */
+    public List<DataNeed> dataNeeds(Path helpersPath) throws IOException {
+        if (!Files.exists(helpersPath)) return List.of();
+        JsonNode helpers = json.readTree(helpersPath.toFile());
+        var needs = new java.util.TreeMap<String, DataNeed>();
+        for (JsonNode helper : helpers) helper.path("provides").fieldNames().forEachRemaining(name -> {
+            Step step;
+            try { step = dataStep(1, name, "", helpers, "helpers.json"); }
+            catch (IllegalArgumentException unusable) { return; }
+            needs.put(name, new DataNeed(name, step.helper().secret() ? "secret" : step.helper().returnsValue() ? "text" : "none",
+                    helper.path("valueDescription").asText(""), step.operation().equals("runData") ? "run" : "scenario"));
+        });
+        return List.copyOf(needs.values());
+    }
+
     /** Selects the only registered operation for the data; the step value holds its cleanup method. */
     private Step dataStep(int line, String need, String result, JsonNode helpers, String location) {
         List<String> providers = new ArrayList<>();

@@ -21,7 +21,7 @@ $wrapper = Join-Path (Get-Location) 'projects/testtr/mvnw.cmd'
 
 Bağımsız projede `-f` ile o projenin POM'unu seç. Unix'te aynı argümanlarla `sh projects/testtr/mvnw` kullanılır. Gereksinim kataloğu varsayılan olarak `src/test/requirements.json`, Registry `src/test/registry/` veya eski `src/test/registry.json`, mevcut senaryolar `src/test/testtr/` konumundan okunur. POM'daki `<sourceDirectory>`, `<helpers>`, `<registry>` ve `<requirements>` eklenti ayarları özelleştirilebilir.
 
-API isteği proje gereksinimlerini, Registry içeriğini ve mevcut senaryo metinlerini OpenAI'a gönderir. Ortam değişkenlerinin değerleri ve Java yardımcı işlem uygulamaları bağlama eklenmez. Mevcut senaryolardaki sabit metinler bağlama dahildir. API anahtarı yalnızca HTTP yetkilendirme başlığında kullanılır. İstek `store: false` kullanır. Protokol [OpenAI Responses API belgesine](https://developers.openai.com/api/reference/resources/responses/methods/create) dayanır.
+API isteği proje gereksinimlerini, Registry içeriğini ve mevcut senaryo metinlerini OpenAI'a gönderir. `helpers.json` içinden yalnızca kullanılabilir verilerin adı, değer türü, açıklaması ve kapsamı gönderilir; metot adları ve hazırlama girdileri gönderilmez. Ortam değişkenlerinin değerleri ve Java yardımcı işlem uygulamaları bağlama eklenmez. Mevcut senaryolardaki sabit metinler bağlama dahildir. API anahtarı yalnızca HTTP yetkilendirme başlığında kullanılır. İstek `store: false` kullanır. Protokol [OpenAI Responses API belgesine](https://developers.openai.com/api/reference/resources/responses/methods/create) dayanır.
 
 ## Çıktı ve inceleme
 
@@ -32,11 +32,25 @@ Her çağrı `target/testtr-drafts/<kimlik>/` altında ayrı bir sonuç üretir:
 - `attempt-1.json` gibi dosyalar: modelin taslak ve inceleme yanıtları.
 - `diagnostic-1.txt` gibi dosyalar: geçersiz yanıtların derleyici tanıları.
 
-Taslak, tek bir senaryo ve eşleşen `Gereksinim:` satırı içerir. İlk sürüm bağımsız UI adımlarıyla sınırlıdır; dosya içe alma ve Java yardımcı işlem çağrısı üretilmez. Her taslak mevcut derleyiciyle ayrıştırılır ve üç framework için Java üretimi denenir. Bu aşama `javac` veya tarayıcı çalıştırmaz. Taslak dizini test kaynaklarına eklenmez.
+Taslak, tek bir senaryo ve eşleşen `Gereksinim:` satırı içerir. Dosya içe alma ve doğrudan Java yardımcı işlem çağrısı reddedilir. Taslak, hazır veriyi `"..." verisi gereklidir` adımıyla isteyebilir. Her taslak mevcut derleyiciyle ayrıştırılır ve üç framework için Java üretimi denenir. Bu aşama `javac` veya tarayıcı çalıştırmaz. Taslak dizini test kaynaklarına eklenmez.
 
 Gereksinim yeterli değilse, beklenen davranış belirsizse veya model çelişki görürse sonuç `review` listesinde gerekçesiyle bulunur. Yalnızca inceleme maddeleri içeren bir sonuç da geçerlidir. Derlenebilir olmak, beklenen davranışın doğruluğunu veya kapsamın yeterliliğini kanıtlamaz. Mevcut dosyanın birebir tekrarı reddedilir; anlamsal kapsam karşılaştırması model önerisidir ve inceleme gerektirir.
 
 Gerekçeyi, beklenen sonuçları ve mevcut testlerle farkı incele. Kabul ettiğin `.testtr` dosyasını `src/test/testtr/` içine anlamlı bir adla kopyalayıp projenin normal Maven `test` komutunu çalıştır. Taslakları saklamak istiyorsan `clean` öncesinde kopyala veya `-Dtesttr.draftDirectory=<ayrı-dizin>` kullan. Kaynak senaryo dizini ile taslak dizini çakışamaz.
+
+## Taslakta test verisi
+
+Model yalnızca `helpers.json` içinde [`provides` ile kayıtlı](README.md#gereken-test-verisi) verileri isteyebilir. Listede olmayan bir veri derleyicide reddedilir; modelden ya düzeltmesi ya da eksik veriyi inceleme maddesi olarak yazması istenir. Tek ve geçerli bir sağlayıcısı veya temizlik işlemi olmayan kayıtlar modele sunulmaz.
+
+Hazırlama işleminin döndürdüğü değerin ne olduğunu isteğe bağlı `valueDescription` ile açıkla; açıklama modele gider:
+
+```json
+"result": "text",
+"valueDescription": "Müşteri numarası",
+"provides": {"Bireysel müşteri": {"Müşteri türü": "Bireysel"}}
+```
+
+Böyle bir taslak denendiğinde kayıtlı hazırlama ve temizlik işlemleri gerçekten çalışır; bağlı oldukları ortamda veri oluşturup siler. `helpers.json` taslaktan sonra değiştiyse veri isteyen taslaklar çalıştırılmaz, yeniden üretilmeleri gerekir.
 
 ## Taslakları deneme
 
@@ -79,4 +93,4 @@ API olmadan kayıtlı bir taslak JSON yanıtını `-Dtesttr.aiResponse=<dosya>` 
 }
 ```
 
-Depo kökünde PowerShell 7 ile `./.github/scripts/verify-ai-drafts.ps1`, bağımsız bir Maven projesinde kayıtlı bir yanıtı doğrular, kaynak izolasyonunu denetler ve yalnızca betikteki elle yazılmış kabul örneğini Chrome'da çalıştırır. Canlı API çağrısı yapmaz. CI aynı kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır. `maven-plugin/src/test/acceptance/draft_run.py` ise geçen, çelişen ve tamamlanamayan üç hazır taslağın raporunu gerçek tarayıcıyla sınar.
+Depo kökünde PowerShell 7 ile `./.github/scripts/verify-ai-drafts.ps1`, bağımsız bir Maven projesinde kayıtlı bir yanıtı doğrular, kaynak izolasyonunu denetler ve yalnızca betikteki elle yazılmış kabul örneğini Chrome'da çalıştırır. Canlı API çağrısı yapmaz. CI aynı kontrolü Windows ve Ubuntu için çalıştıracak şekilde yapılandırılmıştır. `maven-plugin/src/test/acceptance/draft_run.py` ise geçen, çelişen, tamamlanamayan ve veri isteyen dört hazır taslağın raporunu gerçek tarayıcıyla sınar.

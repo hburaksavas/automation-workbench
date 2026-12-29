@@ -54,6 +54,21 @@ class RunDraftsTest(unittest.TestCase):
         self.problem = (f"<failure message={message}>x\nCaused by: dev.testtr.runtime.UiFailure: "
                         "text beklenen=Merhaba; gözlenen={text=Selam}\n\tat x</failure>")
 
+    def test_changed_data_operations_stop_only_drafts_that_use_them(self):
+        helpers = self.module / "src/test/helpers.json"
+        helpers.write_text("{}")
+        self.manifest["helpersSha256"] = "before"
+        (self.batch / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
+        self.assertEqual(self.row()["outcome"], "passed")
+        source = SOURCE.replace('  "Mesaj"', '  "Müşteri" verisi gereklidir.\n  "Mesaj"')
+        self.manifest["drafts"][0]["source"] = source
+        (self.batch / "draft-1.testtr").write_text(source, encoding="utf-8", newline="\n")
+        (self.batch / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
+        self.assertRaisesRegex(ValueError, "Data preparation", self.row)
+        self.manifest["helpersSha256"] = drafts.flow.digest(helpers.read_bytes())
+        (self.batch / "manifest.json").write_text(json.dumps(self.manifest), encoding="utf-8")
+        self.assertEqual(self.row()["outcome"], "passed")
+
     def test_passed(self):
         self.assertEqual(self.row()["outcome"], "passed")
         self.assertTrue((self.module / "src/test/testtr/existing.testtr").is_file())

@@ -28,7 +28,10 @@ def check(module):
     if not files:
         raise ValueError("No Registry file found")
     files += sorted((source / "testtr").rglob("*.testtr"))
-    return {"approvedRequirements": [r["id"] for r in approved],
+    helpers = source / "helpers.json"
+    data = {name: helper.get("valueDescription", "") for helper in (read(helpers).values() if helpers.exists() else ())
+            for name in helper.get("provides", {})}
+    return {"approvedRequirements": [r["id"] for r in approved], "dataNeeds": data,
             "files": [p.relative_to(module).as_posix() for p in files]}
 
 
@@ -84,10 +87,11 @@ def measure(directory):
     if not batches:
         raise ValueError("No draft batches found")
     manifests = {p: read(p / "manifest.json") for p in batches if (p / "manifest.json").exists()}
-    sources = {(m["origin"], m.get("requestedModel"), m["requirementsSha256"], m["registrySha256"], m["compilerVersion"])
+    sources = {(m["origin"], m.get("requestedModel"), m["requirementsSha256"], m["registrySha256"],
+                m.get("helpersSha256"), m["compilerVersion"])
                for m in manifests.values()}
     if len(sources) > 1:
-        raise ValueError("Measure each origin, model, requirement, Registry and compiler version in its own directory")
+        raise ValueError("Measure each origin, model, requirement, Registry, helpers and compiler version in its own directory")
     generated = sum(len(m["drafts"]) for m in manifests.values())
     forms = [validate(p) for p in manifests if (p / "review.json").exists()]
     drafts = [row for form in forms for row in form["drafts"]]

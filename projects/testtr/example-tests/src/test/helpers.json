@@ -3,6 +3,7 @@
     "method": "dev.testtr.FixtureHelpers.createCustomer",
     "inputs": {"Müşteri türü": "text"},
     "result": "text",
+    "valueDescription": "Müşteri numarası",
     "provides": {"Bireysel müşteri": {"Müşteri türü": "Bireysel"}},
     "cleanup": "Koşum verisini temizle"
   },
@@ -15,6 +16,7 @@
     "method": "dev.testtr.FixtureHelpers.createUser",
     "inputs": {},
     "result": "text",
+    "valueDescription": "Kullanıcı adı",
     "provides": {"Yetkili kullanıcı": {}},
     "scope": "run",
     "cleanup": "Deneme kullanıcısını sil"

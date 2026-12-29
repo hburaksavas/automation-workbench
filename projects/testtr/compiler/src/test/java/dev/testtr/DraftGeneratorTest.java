@@ -90,6 +90,30 @@ class DraftGeneratorTest {
         }
     }
 
+    @Test void draftsMayStateOnlyRegisteredDataNeeds() throws Exception {
+        Path helpers = directory.resolve("helpers.json");
+        Files.writeString(helpers, """
+                {"Aç":{"method":"example.Helpers.open","inputs":{"Tür":"text"},"result":"text","valueDescription":"Kullanıcı adı",
+                  "provides":{"Kullanıcı":{"Tür":"PRIVATE-INPUT"}},"scope":"run","cleanup":"Sil"},
+                 "Temizliksiz":{"method":"example.Helpers.broken","inputs":{},"result":"void","provides":{"Eksik kayıt":{}}},
+                 "Sil":{"method":"example.Helpers.delete","inputs":{},"result":"void"}}
+                """);
+        String stated = source.replace("\"Ana\" sayfası", "\"Kullanıcı\" verisi gereklidir ve \"Ad\" değişkenine alınır.\n\"Ana\" sayfası")
+                .replace("\"Merhaba\" olmalıdır", "\"Ad\" değişkeninin değeri olmalıdır");
+        var calls = new AtomicInteger();
+        var result = new DraftGenerator().generate(catalog(), registry(), helpers, Map.of(), directory.resolve("drafts"), 2, prompt -> {
+            assertTrue(prompt.contains("\"testData\":[{\"name\":\"Kullanıcı\",\"value\":\"text\",\"valueDescription\":\"Kullanıcı adı\",\"scope\":\"run\"}]"), prompt);
+            assertFalse(prompt.contains("PRIVATE-INPUT") || prompt.contains("example.Helpers"));
+            return response(calls.incrementAndGet() == 1 ? stated.replace("\"Kullanıcı\"", "\"Sipariş\"") : stated);
+        });
+        assertEquals(2, result.attempts());
+        assertTrue(Files.readString(result.directory().resolve("diagnostic-1.txt")).contains("Sipariş"));
+        assertEquals(64, json.readTree(result.directory().resolve("manifest.json").toFile()).path("helpersSha256").asText().length());
+        String called = source.replace("\"Ana\" sayfası", "\"Sil\" yardımcı işlemi çalıştırılır.\n\"Ana\" sayfası");
+        assertThrows(java.io.IOException.class, () -> new DraftGenerator().generate(catalog(), registry(), helpers, Map.of(),
+                directory.resolve("called"), 1, prompt -> response(called)));
+    }
+
     @Test void ambiguousRequirementsCanProduceReviewOnly() throws Exception {
         var response = json.readTree("{\"drafts\":[],\"review\":[{\"requirement\":\"REQ-1\",\"reason\":\"Negatif davranış belirtilmemiş\"}]}");
         var result = new DraftGenerator().generate(catalog(), registry(), directory.resolve("helpers.json"), Map.of(),

@@ -89,8 +89,9 @@ class DraftTrialTest(unittest.TestCase):
         self.assertRaisesRegex(ValueError, "placeholders", trial.check, self.root)
         template["requirements"][0].update(id="R-1", text="Mesaj görünür.")
         self.write(source / "requirements.json", template)
+        self.write(source / "helpers.json", {"Aç": {"provides": {"Kullanıcı": {}}, "valueDescription": "Ad"}, "Sil": {}})
         self.assertEqual(trial.check(self.root),
-                         {"approvedRequirements": ["R-1"], "files": ["src/test/registry/a.json"]})
+                         {"approvedRequirements": ["R-1"], "dataNeeds": {"Kullanıcı": "Ad"}, "files": ["src/test/registry/a.json"]})
 
 
 if __name__ == "__main__":
