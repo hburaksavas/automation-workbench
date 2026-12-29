@@ -31,4 +31,29 @@ public final class FixtureHelpers {
             throw new UncheckedIOException(exception);
         }
     }
+
+    private static Path user(ScenarioContext run) {
+        // The scope in the name lets a later job find users left by a killed run.
+        return Path.of("target", "testtr-data", "user-" + run.scopeId() + "-" + run.runId() + ".txt");
+    }
+
+    /** Called once per run; every scenario that needs the user shares it. */
+    public static String createUser(ScenarioContext run, Map<String, String> inputs) {
+        try {
+            Files.createDirectories(user(run).getParent());
+            String name = "yetkili-" + run.runId();
+            Files.writeString(user(run), name, java.nio.file.StandardOpenOption.CREATE_NEW);
+            return name;
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    public static void deleteUser(ScenarioContext run, Map<String, String> inputs) {
+        try {
+            Files.deleteIfExists(user(run));
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
 }

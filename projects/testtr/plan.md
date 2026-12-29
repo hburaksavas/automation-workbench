@@ -146,12 +146,14 @@ Onaylı bir gereksinim veya kod değişikliği geldiğinde sistem etkiyi belirle
 ## Faz 3 — İzlenebilir ve tekrarlanabilir CI koşumu
 
 - [x] Senaryo kimliğini ve gereksinim bağlantısını kaynak dosyadan JUnit raporuna kadar taşı. Koşum kaydına kod, Registry ve derleyici sürümünü ekle.
-- [ ] CI'da Maven test akışını çalıştır. Test ortamı, kullanıcı ve veri hazırlığını kayıtlı yardımcı işlemlere bağla. Her koşuma ayrı veri kapsamı ver ve temizlik sonucunu kaydet.
+- [x] CI'da Maven test akışını çalıştır. Test ortamı, kullanıcı ve veri hazırlığını kayıtlı yardımcı işlemlere bağla. Her koşuma ayrı veri kapsamı ver ve temizlik sonucunu kaydet.
 - [x] Başarısız adımın Türkçe konumunu ve uygun tarayıcı kanıtını sakla. Sırları ve hassas test verisini raporlarda maskele.
 
 Windows'ta CI için kullanılan Maven komutları ve XML dışa aktarımı üç profilde yerel olarak doğrulandı. Ubuntu ve Windows koşumları ile XML çıktılarının yüklenmesi [23 Aralık 2026 CI koşumunda](https://github.com/hburaksavas/automation-workbench/actions/runs/51175472531) doğrulandı.
 
 **Kabul ölçütü.** Aynı sürümlerle koşum tekrarlanabilir. Bir rapordan ilgili senaryoya, gereksinime ve kullanılan girdilere ulaşılabilir.
+
+Her senaryo kendi `runId` değeriyle ayrı veri kullanır. Ortam ve kullanıcı gibi ortak hazırlıklar, `helpers.json` kaydındaki `"scope": "run"` ile koşumda bir kez yapılır ve son senaryodan sonra temizlenir. `testtr.runScope` bütün koşumu tanımlar; CI bunu koşum numarasından üretir. Ortak verinin temizlik sonucu `target/testtr-run` altına yazılır, temizlik hatası Maven koşumunu başarısız yapar. 29 Aralık 2026'da Windows'ta üç tarayıcı profilinde, ayrıca hazırlığın ve temizliğin başarısız olduğu gerçek koşumlarda doğrulandı. Zorla kapatılan koşumun artıkları kimlikle bulunabilir, ama kendiliğinden silinmez.
 
 ## Faz 4 — AI ile gereksinimden senaryo üretimi
 

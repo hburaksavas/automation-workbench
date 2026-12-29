@@ -184,6 +184,20 @@ class ScenarioCompilerTest {
             assertTrue(java.contains("context.cleanupData(cleanupError);"));
             assertTrue(java.contains("M\\\\u00fc\\\\u015fteri"));
         }
+        Files.writeString(helpers, valid.replace("\"cleanup\"", "\"scope\":\"run\",\"cleanup\""));
+        var shared = compiler.parse(source, registry);
+        for (var target : ScenarioCompiler.Target.values()) {
+            String java = compiler.generate(shared, "need.testtr", "NeedTest", target);
+            assertTrue(java.contains("RunDataExtension.class)\npublic class NeedTest"));
+            assertTrue(java.contains("context.put(\"Numara\", dev.testtr.runtime.RunData.require("));
+            assertFalse(java.contains("context.requireData(") || java.contains("context.cleanupData("), "The scenario must not clean shared data");
+        }
+        Files.writeString(source, text.replace(" ve \"Numara\" değişkenine alınır", ""));
+        // The value is kept even here, because another scenario may read it.
+        assertTrue(compiler.generate(compiler.parse(source, registry), "need.testtr", "NeedTest", ScenarioCompiler.Target.SELENIDE)
+                .contains("run -> example.Helpers.create(run"));
+        Files.writeString(source, text);
+        Files.writeString(helpers, valid);
         // Common steps may state needs; their variables stay local to the call.
         Files.writeString(source, "Ortak adım: \"Hazırla\".\n" + need + "Ortak adım sonu.\nSenaryo: \"Ortak\".\n"
                 + "  \"Hazırla\" ortak adımı uygulanır.\nSenaryo sonu.\n");
@@ -199,6 +213,7 @@ class ScenarioCompilerTest {
                 valid.replace("\"result\":\"void\"}", "\"result\":\"void\",\"provides\":{\"Müşteri\":{}}}"), "birden fazla",
                 valid.replace(",\"cleanup\":\"Temizle\"", ""), "temizlik işlemi",
                 valid.replace("{\"Tür\":\"Bireysel\"}", "{}"), "girdileri eksik",
+                valid.replace("\"cleanup\"", "\"scope\":\"suite\",\"cleanup\""), "kapsamı",
                 valid.replace("\"Tür\":\"text\"", "\"Tür\":\"secret\""), "metin olmalıdır",
                 valid.replace("\"result\":\"text\"", "\"result\":\"void\""), "sonuç döndürmüyor").entrySet()) {
             assertNotEquals(valid, invalid.getKey());
