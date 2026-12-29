@@ -58,6 +58,7 @@ içindir. Discovery ve TestTR ayrı server adlarıyla aynı istemciye eklenebili
 | `generate_java` | Aynı girdilerle senaryo kimliklerini ve Java kaynaklarını yanıtta döndürür; `javac` veya tarayıcı çalıştırmaz. |
 | `calculate_impact` | `pom`; isteğe bağlı `base` (varsayılan `HEAD`), `profile`, `timeoutSeconds`. Mevcut Maven `impact` hedefini çalıştırır ve iş kimliği döndürür. |
 | `run_tests` | `pom`; isteğe bağlı `selection` (varsayılan `false`), `base`, `profile`, `timeoutSeconds`, `reportsDirectory`. Normal Maven `test`; `selection:true` ile aynı oturumda `select test`. |
+| `check_change` | `pom`; isteğe bağlı `base`, `profile`, `timeoutSeconds`, `reportsDirectory`, `registry`, `requirements`, `sourceDirectory`. Değişikliği `base` ile ortak atadan karşılaştırır, etkilenen senaryoları çalıştırır ve kapsam boşluklarını değerlendirir. Karar, `read_results` yanıtında `results.change` altındadır. |
 | `job_status` | `jobId`. `queued`, `running`, `completed`, `failed`, `cancelled` veya `timed-out`; iptal isteği ve varsa çıkış kodu. |
 | `stop_job` | `jobId`. İptal ister; terminal durum süreç temizliği tamamlanınca yayınlanır. |
 | `read_results` | `jobId`. Terminal işin değişmez sonucunu, etki raporunu ve varsa yeni JUnit sonuç özetlerini döndürür. |
@@ -106,6 +107,16 @@ Başarısız Maven/test koşumu `failed` olur; `completed`, testlerin gerçekten
 çalıştığını tek başına kanıtlamaz (örneğin boş seçim). Etki analizi her çağrıda
 yenilenir; eski seçim raporu kullanılmaz. Seçimli koşum elle yazılmış Java/Cucumber
 testlerini kapsamaz. Ayrıntılar [etki analizi rehberinde](../etki-analizi.md).
+
+`check_change` sonucu, [`change_flow.py`](../etki-analizi.md#tek-komutla-değişiklik-koşumu)
+raporuyla aynı alanları ve değerleri kullanır (`mavenExitCode` yerine işin `exitCode`
+alanı vardır). Python gerektirmez, model çağırmaz ve `target` dizinini temizlemez;
+yalnızca o iş sırasında oluşan veya değişen JUnit raporlarına bakar. `status: verified`
+seçilen senaryoların geçtiğini ve boşluk kalmadığını, `review` inceleme gerektiğini
+gösterir. İş iptal edilirse veya etki analizi tamamlanmadan başarısız olursa `change`
+alanı bulunmaz. `registry`, `requirements` ve `sourceDirectory` yalnızca kapsam boşluğu
+bilgisini etkiler; varsayılanları modülün `src/test` dizinindedir. Test seçimi POM
+ayarlarını kullanır.
 
 ## Koşum ve sonuç sınırları
 

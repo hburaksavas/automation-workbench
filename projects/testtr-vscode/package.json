@@ -114,6 +114,10 @@
         "title": "TestTR: MCP ile etkilenen testleri çalıştır"
       },
       {
+        "command": "testtr.mcp.change",
+        "title": "TestTR: MCP ile değişikliği değerlendir"
+      },
+      {
         "command": "testtr.mcp.discover",
         "title": "TestTR: Discovery ile obje keşfini başlat"
       },

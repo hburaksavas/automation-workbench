@@ -1,12 +1,16 @@
-"""Run after installing the TestTR Maven goals, with Chrome installed. Makes no model calls."""
+"""Run after installing the TestTR Maven goals and packaging mcp-server, with Chrome installed. Makes no model calls."""
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 TESTTR = Path(__file__).resolve().parents[4]
+SERVER = TESTTR / "mcp-server/target/testtr-mcp-server-0.1.0-SNAPSHOT.jar"
+# The Maven Wrapper has downloaded this installation while installing the goals.
+MAVEN = next((Path.home() / ".m2/wrapper/dists").rglob("m2.conf")).parents[1]
 
 
 def write(path, text):
@@ -31,6 +35,32 @@ def scenario(page, expected):
           f'  "{page}" sayfası açılır.\n  "Mesaj" metni "{expected}" olmalıdır.\nSenaryo sonu.\n')
 
 
+def check_mcp(expected):
+    """The MCP tool must reach the same verdict, without cleaning target."""
+    with subprocess.Popen(["java", "-jar", str(SERVER), "--root", str(repo), "--maven-home", str(MAVEN)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as server:
+        def request(method, **params):
+            server.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}) + "\n")
+            server.stdin.flush()
+            return json.loads(server.stdout.readline())["result"]
+
+        def call(tool, **arguments):
+            result = request("tools/call", name=tool, arguments=arguments)
+            assert not result["isError"], result
+            return result["structuredContent"]
+
+        request("initialize", protocolVersion="2025-11-25")
+        server.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
+        job = call("check_change", pom="tests/pom.xml", base="main", profile="playwright", timeoutSeconds=240)
+        while job["status"] in ("queued", "running"):
+            time.sleep(0.2)
+            job = call("job_status", jobId=job["jobId"])
+        result = call("read_results", jobId=job["jobId"])
+        server.stdin.close()
+    assert result["results"].get("change") == expected, (result, Path(job["log"]).read_text(encoding="utf-8", errors="replace")[-6000:])
+    assert (repo / "tests/target/testtr-change.json").is_file()
+
+
 def check(code):
     result = subprocess.run([sys.executable, "-B", str(TESTTR / "change_flow.py"), str(repo / "tests"), "--base", "main",
                              "--timeout", "240", "--maven-arg=-Pplaywright"],
@@ -40,6 +70,7 @@ def check(code):
     assert result.returncode == code, result.stdout + (log.read_text(encoding="utf-8", errors="replace")[-6000:] if log.exists() else "")
     report = json.loads(output.read_text(encoding="utf-8"))
     assert output.with_suffix(".md").is_file() and log.stat().st_size
+    check_mcp({key: value for key, value in report.items() if key != "mavenExitCode"})
     return report, {s["name"]: s["outcome"] for s in report["scenarios"]}
 
 
@@ -90,4 +121,4 @@ with TemporaryDirectory(ignore_cleanup_errors=True) as directory:
     assert outcomes["A testi"] == "passed", report
     assert report["reasons"] == ["build-or-test-failure", "coverage-gap"], report
     assert (row["outcome"], row["location"], row["evidenceCode"]) == ("failed", "B.testtr:4", "ASSERTION_MISMATCH"), report
-print("Impacted scenarios, coverage gaps and failure reporting verified in one command")
+print("Impacted scenarios, coverage gaps and failure reporting verified in one command and through MCP")
