@@ -14,6 +14,7 @@ import org.xml.sax.helpers.DefaultHandler;
 public final class FailureAnalyzer {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern CODE = Pattern.compile("\\[TESTTR_DIAGNOSTIC:([A-Z_]+)]$");
+    private static final Pattern LOCATION = Pattern.compile("^[^\\r\\n:]+\\.testtr:\\d+");
     private static final Set<String> ENVIRONMENT = Set.of("org.openqa.selenium.SessionNotCreatedException",
             "org.openqa.selenium.remote.NoSuchDriverException", "java.lang.UnsupportedClassVersionError", "java.lang.UnsatisfiedLinkError");
     private static final Set<String> AMBIGUOUS = Set.of("ELEMENT_MISSING", "ELEMENT_TYPE_MISMATCH", "ACTION_NOT_READY", "OPTION_MISSING", "OPTION_AMBIGUOUS", "OPTION_DISABLED");
@@ -60,6 +61,10 @@ public final class FailureAnalyzer {
                     var primary = new ArrayList<Element>(failures); primary.addAll(errors);
                     ObjectNode analysis = classify(primary, status, changedOutcome);
                     entry.set("analysis", analysis);
+                    if (primary.size() == 1 && primary.get(0).getAttribute("type").equals("dev.testtr.runtime.ScenarioFailure")) {
+                        var location = LOCATION.matcher(primary.get(0).getAttribute("message"));
+                        if (location.find()) entry.put("location", location.group());
+                    }
                     var retries = entry.putArray("retryFailures");
                     for (var child = test.getFirstChild(); child != null; child = child.getNextSibling()) {
                         if (child instanceof Element retry && Set.of("flakyFailure", "flakyError", "rerunFailure", "rerunError").contains(retry.getTagName())) {

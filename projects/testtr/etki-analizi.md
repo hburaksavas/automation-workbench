@@ -192,4 +192,6 @@ Her kapsam boşluğunun `nextStep` alanı sıradaki eksiği gösterir:
 
 `requirementsWithoutScenario`, hiçbir senaryonun bağlanmadığı onaylı gereksinimleri listeler. Katalog sayfa bilgisi taşımadığından hangi gereksinimin hangi boşluğu kapattığına sen karar verirsin. `testtr:draft` yalnızca listelenenleri değil, onaylı gereksinimlerin tamamını modele gönderir. Boşluk bilgisi varsayılan `src/test/testtr`, `src/test/registry` ve `src/test/requirements.json` yollarından okunur.
 
+Aynı değerlendirme [MCP](mcp-server/README.md)'de `check_change` aracıyla, VS Code'da **TestTR: MCP ile değişikliği değerlendir** komutuyla da yapılabilir. Bu yol Python gerektirmez ve `target` dizinini temizlemez.
+
 React Router dışındaki bağlantılar ve bundler'a özgü çözümleme ileride genişletilebilir.

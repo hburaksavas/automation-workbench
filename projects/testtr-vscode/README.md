@@ -51,6 +51,7 @@ depoda `mcp.pom` ile test modülünü belirtmek önerilir.
 | MCP ile Java önizlemesi | Senaryo seçtirip Java'yı geçici editörde açar. |
 | MCP ile değişiklik etkisini hesapla | `mcp.impactBase` revizyonuna göre Maven etki analizini çalıştırıp JSON sonucu açar. |
 | MCP ile etkilenen testleri çalıştır | Güncel etki analizini ve `select test` koşumunu aynı Maven oturumunda çalıştırır. |
+| MCP ile değişikliği değerlendir | Etkilenen testleri çalıştırır; sonuçları, kapsam boşluklarını ve sıradaki eksikleri okunabilir bir raporda açar. `mcp.impactBase` ile ortak atadan karşılaştırır; bir dalın tamamı için ayarı `main` yapın. |
 | MCP sonucundaki senaryoyu kaynakta aç | Son etki/koşum raporundaki senaryoları sonuçlarıyla listeler; seçilen `.testtr` kaynağını açar. |
 | MCP ile JUnit hata analizini aç | Mevcut Surefire raporlarını tipli kanıtlarla sınıflandırır; test çalıştırmadan JSON analizini açar. |
 | Discovery ile obje keşfini başlat | URL alır, görünür tarayıcı açar; tarayıcı kullanılırken kayıt yapar. Bildirimde **İptal**, keşfi durdurup varsa kısmi raporu açar. |

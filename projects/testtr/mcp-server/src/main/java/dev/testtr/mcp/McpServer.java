@@ -23,6 +23,7 @@ public final class McpServer implements AutoCloseable {
         define("generate_java", "Return Java previews using the existing compiler. relativeSource must match the path relative to the Maven source directory for identical IDs.", "source!,registry!,helpers,requirements,framework,relativeSource");
         define("calculate_impact", "Start Maven impact analysis using the project's POM; returns job ID.", "pom!,base,profile,timeoutSeconds");
         define("run_tests", "Run Maven tests, optionally selecting changed TestTR scenarios. Executes trusted project code; returns job ID.", "pom!,base,profile,selection,timeoutSeconds,reportsDirectory");
+        define("check_change", "Run the scenarios affected since the common ancestor with base and evaluate the change: results.change has status verified or review, reasons, scenario outcomes and coverage gaps with the next missing input. Executes trusted project code, never calls a model; returns job ID.", "pom!,base,profile,timeoutSeconds,reportsDirectory,registry,requirements,sourceDirectory");
         define("job_status", "Read job state and cancellation request.", "jobId!");
         define("stop_job", "Cancel an owned Maven process tree. Poll until terminal state confirms cleanup.", "jobId!");
         define("read_results", "Read immutable structured results for a terminal job. Does not return raw Maven logs or XML system properties.", "jobId!");
@@ -125,7 +126,7 @@ public final class McpServer implements AutoCloseable {
             case "job_status" -> jobs.status(args.path("jobId").asText());
             case "stop_job" -> jobs.cancel(args.path("jobId").asText());
             case "read_results" -> jobs.results(args.path("jobId").asText());
-            case "calculate_impact", "run_tests" -> jobs.start(name, args);
+            case "calculate_impact", "run_tests", "check_change" -> jobs.start(name, args);
             default -> throw new IllegalArgumentException("Unknown tool");
         };
     }

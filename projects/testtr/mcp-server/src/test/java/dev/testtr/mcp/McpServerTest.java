@@ -21,6 +21,7 @@ class McpServerTest {
             var response = call(server, "analyze_results", ProjectService.JSON.createObjectNode().put("reportsDirectory", "reports"));
             assertFalse(response.at("/result/isError").asBoolean());
             assertEquals("test-data", response.at("/result/structuredContent/suites/0/testcases/0/analysis/category").asText());
+            assertEquals("source.testtr:3", response.at("/result/structuredContent/suites/0/testcases/0/location").asText());
             assertEquals("environment", response.at("/result/structuredContent/suites/0/testcases/0/retryFailures/0/analysis/category").asText());
             assertEquals(1, response.at("/result/structuredContent/analysisSummary/retryFailureCount").asInt());
             assertEquals(0, response.at("/result/structuredContent/analysisSummary/flakyCount").asInt());

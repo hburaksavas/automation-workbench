@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { McpClient, JsonObject, waitForJob } from './mcpClient';
+import { changeReport, changeSummary } from './changeReport';
 
 type Kind = 'testtr' | 'discovery';
 interface Project { folder: vscode.WorkspaceFolder; module: string }
@@ -121,16 +122,29 @@ async function compile(project: Project, preview: boolean) {
     const selected = scenarios.length === 1 ? scenarios[0] : (await vscode.window.showQuickPick(scenarios.map(s => ({ label: s.name, description: s.scenarioId, scenario: s }))))?.scenario;
     if (selected) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'java', content: selected.java }), { preview: true });
 }
-async function runTests(project: Project, impactOnly: boolean) {
+async function runTests(project: Project, operation: 'calculate_impact' | 'run_tests' | 'check_change') {
+    const impactOnly = operation === 'calculate_impact', change = operation === 'check_change';
     const client = await connection(project.folder, 'testtr'), config = settings(project.folder);
     const args: JsonObject = { pom: path.join(project.module, 'pom.xml'), base: config.get('mcp.impactBase', 'HEAD'), timeoutSeconds: config.get('mcp.timeoutSeconds', 600) };
-    if (!impactOnly) args.selection = true;
+    if (operation === 'run_tests') args.selection = true;
+    if (change) {
+        args.registry = await registry(project);
+        args.sourceDirectory = path.resolve(project.module, config.get('sourceDirectory', 'src/test/testtr'));
+        args.requirements = path.resolve(project.module, config.get('mcp.requirements', 'src/test/requirements.json'));
+    }
     const profile = config.get('profile', 'default'); if (profile !== 'default') args.profile = profile;
     const reportDirectory = config.get<string>('mcp.reportsDirectory', '');
     if (reportDirectory && !impactOnly) args.reportsDirectory = path.resolve(project.module, reportDirectory);
-    const terminal = await job(client, impactOnly ? 'calculate_impact' : 'run_tests', args, impactOnly ? 'TestTR: Değişiklik etkisi' : 'TestTR: Etkilenen testler');
+    const terminal = await job(client, operation, args, impactOnly ? 'TestTR: Değişiklik etkisi' : change ? 'TestTR: Değişiklik değerlendirmesi' : 'TestTR: Etkilenen testler');
     const results = await client.call('read_results', { jobId: terminal.jobId });
     resultsByWorkspace.set(project.folder.uri.fsPath, { project, value: results });
+    const report = change && results.results?.change as JsonObject | undefined;
+    if (report) {
+        await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({ language: 'markdown', content: changeReport(report, terminal.log) }), { preview: true });
+        if (report.status === 'verified') await vscode.window.showInformationMessage(changeSummary(report));
+        else await vscode.window.showWarningMessage(changeSummary(report));
+        return;
+    }
     await showJson({ pom: args.pom, sourceDirectory: path.resolve(project.module, config.get('sourceDirectory', 'src/test/testtr')), ...results });
     if (terminal.status !== 'completed') await vscode.window.showWarningMessage(`TestTR işi ${terminal.status}. Çıkış kodu: ${terminal.exitCode ?? 'yok'}. Yerel log: ${terminal.log}`);
 }
@@ -237,8 +251,8 @@ export async function closeMcpConnections() {
 export function hasMcpOperation() { return active.size > 0; }
 export function registerMcpCommands(context: vscode.ExtensionContext, legacyBusy: () => boolean = () => false) {
     const actions: Record<string, (project: Project) => Promise<void>> = {
-        'validate': p => compile(p, false), 'preview': p => compile(p, true), 'impact': p => runTests(p, true),
-        'test': p => runTests(p, false), 'discover': discover, 'reactRegistry': reactRegistry, 'suggestRegistry': suggest,
+        'validate': p => compile(p, false), 'preview': p => compile(p, true), 'impact': p => runTests(p, 'calculate_impact'),
+        'test': p => runTests(p, 'run_tests'), 'change': p => runTests(p, 'check_change'), 'discover': discover, 'reactRegistry': reactRegistry, 'suggestRegistry': suggest,
         'reviewRegistry': p => proposal(p, false), 'validateRegistry': p => proposal(p, true), 'applyRegistry': apply,
         'openResultSource': p => openResultSource(p.folder), 'analyzeResults': analyzeResults
     };

@@ -87,6 +87,29 @@ class MavenJobsTest {
             assertEquals(1, changed.at("/results/impact/selected").size());
         }
     }
+    @Test void changeCheckComparesWithTheForkPointAndKeepsOtherFiles() throws Exception {
+        fixture("");
+        git("init", "-b", "main"); git("add", ".");
+        git("-c", "user.name=Acceptance", "-c", "user.email=acceptance@example.test", "commit", "-m", "baseline");
+        git("branch", "change");
+        Files.writeString(root.resolve("src/test/testtr/example.testtr"), "Senaryo: \"Ana dal\".\n\"demo\" ayarı \"Değer\" değişkenine alınır.\nSenaryo sonu.\n");
+        git("-c", "user.name=Acceptance", "-c", "user.email=acceptance@example.test", "commit", "-am", "newer");
+        git("switch", "change");
+        Path kept = Files.writeString(Files.createDirectories(root.resolve("target/testtr-vscode")).resolve("proposal.json"), "{}");
+        try (var jobs = jobs()) {
+            assertThrows(IllegalArgumentException.class, () -> jobs.start("check_change", args().put("base", "missing")));
+            var same = await(jobs, jobs.start("check_change", args().put("base", "main")).path("jobId").asText());
+            assertEquals("verified", same.at("/results/change/status").asText(), same.toString());
+            assertEquals("none", same.at("/results/change/selection").asText());
+            // This consumer does not generate its scenario, so the selected test has no result.
+            Files.writeString(root.resolve("src/test/testtr/example.testtr"), "Senaryo: \"Değişen\".\n\"demo\" ayarı \"Değer\" değişkenine alınır.\nSenaryo sonu.\n");
+            var changed = await(jobs, jobs.start("check_change", args().put("base", "main")).path("jobId").asText());
+            assertEquals("failed", changed.path("status").asText());
+            assertEquals("[\"build-or-test-failure\"]", changed.at("/results/change/reasons").toString(), changed.toString());
+            assertEquals("not-run", changed.at("/results/change/scenarios/0/outcome").asText());
+        }
+        assertTrue(Files.exists(kept));
+    }
     @Test void cancellationAndTimeoutCleanUpOwnedProcesses() throws Exception {
         fixture("java.nio.file.Files.writeString(java.nio.file.Path.of(\"started\"), Long.toString(ProcessHandle.current().pid())); Thread.sleep(60000);");
         try (var jobs = jobs()) {

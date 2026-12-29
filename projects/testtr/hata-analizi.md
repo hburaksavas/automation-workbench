@@ -84,6 +84,9 @@ Her testcase önceki `status` alanını korur ve bir `analysis` nesnesi alır:
 }
 ```
 
+TestTR senaryosu tek bir tipli hatayla başarısız olduysa testcase'in `location` alanı
+Türkçe kaynak dosyasını ve satırı gösterir (`giris.testtr:4`).
+
 Raporun `analysisSummary` alanı test, başarısızlık, açık yeniden deneme kararsızlığı
 ve belirsiz sonuç sayılarını içerir. MCP yeni koşumda yalnızca o iş sırasında
 oluşturulan/değişen raporları analiz eder. Yeni test kanıtı olmadan başarısız olan

@@ -42,6 +42,8 @@ final class MavenJobs implements AutoCloseable {
         int timeout = args.path("timeoutSeconds").asInt(600);
         if (timeout < 1 || timeout > 3600) throw new IllegalArgumentException("timeoutSeconds must be 1..3600");
         var command = launcher(pom.getParent());
+        ChangeReport change = operation.equals("check_change") ? ChangeReport.of(projects, pom.getParent(), args, base) : null;
+        if (change != null) base = change.baseRevision();
         Job job = new Job();
         job.directory = projects.path(pom.getParent().resolve("target/testtr-mcp/" + job.id).toString());
         Path report = projects.path(job.directory.resolve("impact.json").toString());
@@ -49,14 +51,14 @@ final class MavenJobs implements AutoCloseable {
         command.addAll(List.of("--batch-mode", "--no-transfer-progress", "-f", pom.toString()));
         if (!profile.isEmpty()) command.add("-P" + profile);
         boolean impact = operation.equals("calculate_impact");
-        boolean selection = args.path("selection").asBoolean(false);
+        boolean selection = change != null || args.path("selection").asBoolean(false);
         if (impact || selection) command.add(GOAL + (impact ? "impact" : "select"));
         if (!impact) command.add("test");
         command.add("-Dtesttr.impactBase=" + base);
         command.add("-Dtesttr.impactReport=" + report);
         Files.createDirectories(job.directory);
         jobs.put(job.id, job);
-        worker.submit(() -> execute(job, command, pom.getParent(), reports, report, impact, timeout));
+        worker.submit(() -> execute(job, command, pom.getParent(), reports, report, impact, change, timeout));
         return snapshot(job);
     }
     /** Launch Maven's JVM directly; never interpolate client arguments into cmd/PowerShell. */
@@ -70,7 +72,7 @@ final class MavenJobs implements AutoCloseable {
         return new ArrayList<>(List.of(java, "-Dmaven.home=" + mavenHome, "-Dmaven.multiModuleProjectDirectory=" + module,
                 "-Dclassworlds.conf=" + mavenHome.resolve("bin/m2.conf"), "-classpath", jars.get(0).toString(), "org.codehaus.plexus.classworlds.launcher.Launcher"));
     }
-    private void execute(Job job, List<String> command, Path module, Path reports, Path impactReport, boolean impact, int timeout) {
+    private void execute(Job job, List<String> command, Path module, Path reports, Path impactReport, boolean impact, ChangeReport change, int timeout) {
         Process process = null;
         Map<Long,ProcessHandle> owned = new LinkedHashMap<>();
         String terminal = "failed";
@@ -103,6 +105,9 @@ final class MavenJobs implements AutoCloseable {
             if (Files.isRegularFile(impactReport) && Files.size(impactReport) <= 4_000_000) {
                 job.result.set("impact", ProjectService.JSON.readTree(impactReport.toFile()));
             }
+            // Without an impact report nothing is known about the change, unless the time ran out before it was written.
+            if (change != null && (terminal.equals("timed-out") || !terminal.equals("cancelled") && job.result.has("impact")))
+                job.result.set("change", change.evaluate(job.result, terminal.equals("timed-out"), terminal.equals("failed")));
         } catch (Exception e) {
             if (!Set.of("cancelled", "timed-out").contains(terminal)) terminal = "failed";
             job.result = ProjectService.JSON.createObjectNode().put("error", "Operation failed: " + e.getClass().getSimpleName());

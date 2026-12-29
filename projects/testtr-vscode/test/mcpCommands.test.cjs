@@ -114,6 +114,31 @@ test('test cancellation waits for cleanup and results retain source navigation',
     await commands.get('testtr.mcp.openResultSource')();
     assert.equal(ui.opened.at(-1).fsPath, document.uri.fsPath);
 });
+test('change check opens a readable report and keeps results for source navigation', async () => {
+    config['mcp.impactBase'] = 'main';
+    const scenario = { name: 'Örnek', scenarioId: 'Scenario_xTest', source: 'nested/a.testtr', reasons: ['Ortak neden', 'Özel neden'] };
+    const change = { status: 'review', reasons: ['build-or-test-failure', 'coverage-gap'], baseRevision: 'abc', changedFiles: ['web/A.jsx'], fallbackReasons: ['Ortak neden'],
+        scenarios: [{ ...scenario, outcome: 'failed', location: 'nested/a.testtr:3', evidenceCode: 'ASSERTION_MISMATCH' }],
+        coverageGaps: [{ page: null, route: '/x', files: ['web/X.jsx'], nextStep: 'add-registry-page' }],
+        requirementsWithoutScenario: [{ id: 'R-2', version: '1', text: 'Açık' }] };
+    let results = { impact: { selected: [scenario] }, change };
+    nextCall = name => name === 'read_results' ? { results } : { jobId: 'job', status: 'failed', log: 'maven.log' };
+    await commands.get('testtr.mcp.change')();
+    assert.deepEqual(ui.errors, []);
+    assert.deepEqual(calls.map(c => c.name), ['check_change', 'read_results']);
+    assert.equal(calls[0].args.base, 'main'); assert.equal(calls[0].args.selection, undefined);
+    assert.equal(calls[0].args.registry, path.join(root, 'src/test/registry.json'));
+    assert.equal(ui.opened[0].language, 'markdown');
+    for (const text of ['Başarısız: Örnek', 'nested/a.testtr:3', '### /x', 'Önce sayfayı Registry', 'R-2, sürüm 1', 'maven.log']) assert.ok(ui.opened[0].content.includes(text), text);
+    assert.equal(ui.opened[0].content.split('Ortak neden').length, 2);
+    assert.match(ui.warnings[0], /inceleme gerektiriyor: 1 senaryo, 1 kapsam boşluğu/);
+    await commands.get('testtr.mcp.openResultSource')();
+    assert.equal(ui.opened.at(-1).fsPath, document.uri.fsPath);
+    // A build that fails before the impact analysis has no verdict to show.
+    results = {};
+    await commands.get('testtr.mcp.change')();
+    assert.equal(ui.opened.at(-1).language, 'json'); assert.match(ui.warnings.at(-1), /maven\.log/);
+});
 test('rejecting an overlapping command does not release the first operation lock', async () => {
     let finish, entered;
     const started = new Promise(resolve => entered = resolve);
